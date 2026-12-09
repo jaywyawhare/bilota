@@ -1,12 +1,17 @@
-# Bilota
+<h1 align="center">Bilota</h1>
 
-[![Release build](https://github.com/jaywyawhare/bilota/actions/workflows/release.yml/badge.svg)](https://github.com/jaywyawhare/bilota/actions/workflows/release.yml)
-[![License](https://img.shields.io/badge/license-DBaJ--NC--CFL-blue)](LICENSE.md)
-![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus)
-![Platforms](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey)
-![Elo](https://img.shields.io/badge/Elo-~2900-success)
+<p align="center">
+  <b>A ~2900 Elo UCI chess engine in C++20, with a hand-written evaluation and no dependencies.</b><br/>
+  Bitboards, principal variation search, an eval tuned on 1.4M positions, and multithreaded search.
+</p>
 
-A UCI chess engine in C++20: bitboards, principal variation search, a hand-written evaluation tuned on 1.4M positions, and multithreaded search. No dependencies beyond the standard library.
+<p align="center">
+  <a href="https://github.com/jaywyawhare/bilota/actions/workflows/release.yml"><img src="https://github.com/jaywyawhare/bilota/actions/workflows/release.yml/badge.svg" alt="Release build" /></a>
+  <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-DBaJ--NC--CFL-blue" alt="License" /></a>
+  <img src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus" alt="C++20" />
+  <img src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey" alt="Platforms" />
+  <img src="https://img.shields.io/badge/Elo-~2900-success" alt="Elo ~2900" />
+</p>
 
 **Strength:** about 2900 Elo (2920 ± 34) against Stockfish 19 limited to 2600 to 3190 Elo, 400 games at 10+0.1.
 
