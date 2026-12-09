@@ -20,7 +20,7 @@
 - **No dependencies.** C++20 and the standard library, nothing else.
 - **Runs everywhere.** Prebuilt binaries for Linux, macOS and Windows, and builds with clang or gcc on x86-64 and ARM.
 - **Built to be tuned.** A Texel tuner for the eval and an SPSA tuner for the search ship with it.
-- **Small enough to read.** About 1,600 lines in six source files.
+- **Small enough to read.** About 1,600 lines of engine code in six modules, plus self-tests.
 
 ## Strength
 
@@ -91,7 +91,7 @@ To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md).
 ```sh
 make          # ./bilota
 make pgo      # profile-guided build, faster, same search
-make test     # perft and UCI checks
+make test     # perft, UCI checks and self-tests
 ```
 
 | Command | Does |

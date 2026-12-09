@@ -3,11 +3,11 @@
 ## Correctness
 
 ```sh
-make test               # perft on 5 positions, then UCI checks
+make test               # perft on 5 positions, UCI checks, then self-tests
 ./scripts/stress_test.sh       # 400 fast games, one side on 2 threads
 ```
 
-The UCI checks cover the handshake, options, mate in one, stalemate, the fifty-move rule and perpetual check. Fuzz fails on any crash, disconnect or illegal move.
+The UCI checks cover the handshake, options, mate in one, stalemate, the fifty-move rule and perpetual check. The self-tests (`./bilota selftest`) check that mirrored positions evaluate the same, that the incremental hash, piece-square sums and phase match a full recount over 2000 random moves, a table of static exchange results, and a transposition table round trip. The stress test fails on any crash, disconnect or illegal move.
 
 ## Bench
 

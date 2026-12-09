@@ -6,6 +6,7 @@
 
 #include "evaluation.h"
 #include "search.h"
+#include "self_test.h"
 #include "transposition_table.h"
 
 Game game;
@@ -174,6 +175,7 @@ int main(int argc, char **argv) {
     if (mode == "bench") { bench(); return 0; }
     if (mode == "trace") { trace(); return 0; }
     if (mode == "params") { dumpParams(); return 0; }
+    if (mode == "selftest") return runSelfTests() ? 1 : 0;
     std::thread searchThread;
     auto joinSearch = [&] { if (searchThread.joinable()) { stopFlag = true; infiniteSearch = false; searchThread.join(); } };
     std::string line;

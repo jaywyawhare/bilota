@@ -29,6 +29,7 @@ check:
 	@! grep -nE '^\s*#($$|[^!])' scripts/*.sh scripts/*.py
 
 test: $(OUT)
+	@./$(OUT) selftest
 	@./scripts/test_move_generation.sh ./$(OUT)
 	@./scripts/test_uci.sh ./$(OUT)
 

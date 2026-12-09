@@ -8,6 +8,7 @@
 | `src/transposition_table.*` | transposition table |
 | `src/search.*` | time limits, tunables, `Searcher`, Lazy SMP |
 | `src/main.cpp` | UCI loop, bench, trace, params |
+| `src/self_test.*` | eval symmetry, incremental state, SEE and transposition table checks |
 
 Headers only declare what other files use. Everything else stays `static` in its `.cpp`.
 
