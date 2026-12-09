@@ -4,6 +4,7 @@
 
 ```sh
 make test               # perft on 5 positions, UCI checks, then self-tests
+make debug              # make test and bench under ASan and UBSan
 ./scripts/stress_test.sh       # 400 fast games, one side on 2 threads
 ```
 

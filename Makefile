@@ -6,7 +6,8 @@ else
 NATIVE = -march=native
 endif
 PROFDATA ?= $(shell command -v llvm-profdata 2>/dev/null || echo xcrun llvm-profdata)
-CXXFLAGS = -std=c++20 -O3 $(NATIVE) -flto -DNDEBUG -Wall -Wextra -pthread
+EXTRA ?=
+CXXFLAGS = -std=c++20 -O3 $(NATIVE) -flto -DNDEBUG -Wall -Wextra -pthread $(EXTRA)
 LDFLAGS ?=
 SRCS = $(wildcard src/*.cpp)
 HDRS = $(wildcard src/*.h)
@@ -33,7 +34,11 @@ test: $(OUT)
 	@./scripts/test_move_generation.sh ./$(OUT)
 	@./scripts/test_uci.sh ./$(OUT)
 
+debug:
+	$(MAKE) OUT=bilota-debug EXTRA="-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all" test
+	./bilota-debug bench
+
 clean:
 	rm -f bilota bilota-*
 
-.PHONY: pgo check test clean
+.PHONY: pgo check test debug clean

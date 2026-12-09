@@ -9,7 +9,20 @@ permissions:
   contents: write
 
 jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conventions
+        run: make check
+
+      - name: Sanitizers
+        run: make CXX=g++ NATIVE=-march=x86-64-v2 debug
+
   build:
+    needs: checks
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:
@@ -56,7 +69,7 @@ jobs:
           install: make mingw-w64-ucrt-x86_64-gcc
 
       - name: Build and test
-        run: make ${{ matrix.make }} OUT=bilota-${{ matrix.name }}${{ matrix.exe }} test
+        run: make ${{ matrix.make }} EXTRA=-Werror OUT=bilota-${{ matrix.name }}${{ matrix.exe }} test
 
       - name: Bench
         run: ./bilota-${{ matrix.name }}${{ matrix.exe }} bench

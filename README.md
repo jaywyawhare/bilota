@@ -92,6 +92,7 @@ To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md).
 make          # ./bilota
 make pgo      # profile-guided build, faster, same search
 make test     # perft, UCI checks and self-tests
+make debug    # same tests and bench under address and undefined-behavior sanitizers
 ```
 
 | Command | Does |
