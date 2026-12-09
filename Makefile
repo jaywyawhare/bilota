@@ -7,13 +7,14 @@ NATIVE = -march=native
 endif
 PROFDATA ?= $(shell command -v llvm-profdata 2>/dev/null || echo xcrun llvm-profdata)
 CXXFLAGS = -std=c++20 -O3 $(NATIVE) -flto -DNDEBUG -Wall -Wextra -pthread
+LDFLAGS ?=
 SRCS = $(wildcard src/*.cpp)
 HDRS = $(wildcard src/*.h)
 OUT ?= bilota
 EMDASH := $(shell printf '\342\200\224')
 
 $(OUT): $(SRCS) $(HDRS)
-	$(CXX) $(CXXFLAGS) -o $@ $(SRCS)
+	$(CXX) $(CXXFLAGS) -o $@ $(SRCS) $(LDFLAGS)
 
 pgo: $(SRCS) $(HDRS)
 	$(CXX) $(CXXFLAGS) -fprofile-instr-generate -o $(OUT)-profile $(SRCS)

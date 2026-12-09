@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86-64-v3
+            os: ubuntu-latest
+            make: CXX=g++ NATIVE=-march=x86-64-v3 LDFLAGS=-static
+          - name: linux-x86-64-v2
+            os: ubuntu-latest
+            make: CXX=g++ NATIVE=-march=x86-64-v2 LDFLAGS=-static
+          - name: linux-arm64
+            os: ubuntu-24.04-arm
+            make: CXX=g++ NATIVE=-march=armv8-a LDFLAGS=-static
+          - name: macos-arm64
+            os: macos-latest
+            make: CXX=clang++ NATIVE=-mcpu=apple-m1
+          - name: windows-x86-64-v3
+            os: windows-latest
+            make: CXX=g++ NATIVE=-march=x86-64-v3 LDFLAGS=-static
+            exe: .exe
+            shell: msys2 {0}
+          - name: windows-x86-64-v2
+            os: windows-latest
+            make: CXX=g++ NATIVE=-march=x86-64-v2 LDFLAGS=-static
+            exe: .exe
+            shell: msys2 {0}
+    defaults:
+      run:
+        shell: ${{ matrix.shell || 'bash' }}
+    steps:
+      - name: Keep LF line endings
+        shell: bash
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+
+      - name: Set up MSYS2
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: make mingw-w64-ucrt-x86_64-gcc
+
+      - name: Build and test
+        run: make ${{ matrix.make }} OUT=bilota-${{ matrix.name }}${{ matrix.exe }} test
+
+      - name: Bench
+        run: ./bilota-${{ matrix.name }}${{ matrix.exe }} bench
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bilota-${{ matrix.name }}
+          path: bilota-${{ matrix.name }}${{ matrix.exe }}
+
+      - name: Attach to release
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "bilota-${{ matrix.name }}${{ matrix.exe }}" --clobber
