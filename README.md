@@ -1,6 +1,10 @@
 # Bilota
 
 [![Release build](https://github.com/jaywyawhare/bilota/actions/workflows/release.yml/badge.svg)](https://github.com/jaywyawhare/bilota/actions/workflows/release.yml)
+[![License](https://img.shields.io/badge/license-DBaJ--NC--CFL-blue)](LICENSE.md)
+![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus)
+![Platforms](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey)
+![Elo](https://img.shields.io/badge/Elo-~2900-success)
 
 A UCI chess engine in C++20: bitboards, principal variation search, a hand-written evaluation tuned on 1.4M positions, and multithreaded search. No dependencies beyond the standard library.
 
