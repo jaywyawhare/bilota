@@ -17,7 +17,8 @@ std::atomic<bool> stopFlag{false};
 static Clock::time_point startTime;
 static SearchLimits limits;
 long long moveOverhead = 50;
-bool infiniteSearch = false, silent = false;
+std::atomic<bool> infiniteSearch{false};
+bool silent = false;
 
 /**
  * Milliseconds elapsed since a time point, at least 1.

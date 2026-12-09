@@ -9,7 +9,8 @@
 using Clock = std::chrono::steady_clock;
 extern std::atomic<bool> stopFlag;
 extern long long moveOverhead;
-extern bool infiniteSearch, silent;
+extern std::atomic<bool> infiniteSearch;
+extern bool silent;
 extern int numThreads;
 
 struct Tunable { const char *name; int value, min, max; };
