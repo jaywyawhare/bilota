@@ -197,7 +197,7 @@ int evaluate(const Position &pos, PawnEntry *pawnTable, int *coefs) {
         if (pawnEntry->key != pos.pawnKey) *pawnEntry = pawnInfo(pos, nullptr);
     } else localEntry = pawnInfo(pos, coefs);
     for (int color = 0; color < 2; color++) { scores[color].mg += pawnEntry->score[color].mg; scores[color].eg += pawnEntry->score[color].eg; }
-    U64 pawnAttacks[2] = {((whitePawns << 7) & ~FILE_MASK[7]) | ((whitePawns << 9) & ~FILE_MASK[0]), ((blackPawns >> 9) & ~FILE_MASK[7]) | ((blackPawns >> 7) & ~FILE_MASK[0])};
+    U64 pawnAttacks[2] = {pawnAttackSet(WHITE, whitePawns), pawnAttackSet(BLACK, blackPawns)};
     U64 attackedBy[2][6] = {};
     int nonPawn[2] = {pos.nonPawnMaterial(WHITE), pos.nonPawnMaterial(BLACK)}, kingSquare[2] = {lsb(pos.pieceBB[WHITE][KING]), lsb(pos.pieceBB[BLACK][KING])};
     for (int color = 0; color < 2; color++) {

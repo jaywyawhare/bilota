@@ -16,7 +16,7 @@ struct Position {
     U64 pieceBB[2][6], colorBB[2];
     uint8_t board[64];
     int side, epSquare, castleRights, halfmoves;
-    U64 key, pawnKey;
+    U64 key, pawnKey, nonPawnKey[2];
     int pstMg[2], pstEg[2], phase;
     U64 allPieces() const { return colorBB[0] | colorBB[1]; }
     int nonPawnMaterial(int color) const;

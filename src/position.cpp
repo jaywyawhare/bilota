@@ -17,6 +17,7 @@ void Position::addPiece(int sq, int piece) {
     int color = piece / 6, type = piece % 6;
     pieceBB[color][type] |= squareBit(sq); colorBB[color] |= squareBit(sq); board[sq] = piece; key ^= ZOBRIST_PIECE[piece][sq];
     if (type == PAWN) pawnKey ^= ZOBRIST_PIECE[piece][sq];
+    else nonPawnKey[color] ^= ZOBRIST_PIECE[piece][sq];
     pstMg[color] += PST_MG[color][type][sq]; pstEg[color] += PST_EG[color][type][sq]; phase += PHASE_WEIGHT[type];
 }
 
@@ -28,6 +29,7 @@ void Position::removePiece(int sq) {
     int piece = board[sq], color = piece / 6, type = piece % 6;
     pieceBB[color][type] &= ~squareBit(sq); colorBB[color] &= ~squareBit(sq); board[sq] = EMPTY; key ^= ZOBRIST_PIECE[piece][sq];
     if (type == PAWN) pawnKey ^= ZOBRIST_PIECE[piece][sq];
+    else nonPawnKey[color] ^= ZOBRIST_PIECE[piece][sq];
     pstMg[color] -= PST_MG[color][type][sq]; pstEg[color] -= PST_EG[color][type][sq]; phase -= PHASE_WEIGHT[type];
 }
 

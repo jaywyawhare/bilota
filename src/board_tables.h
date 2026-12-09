@@ -44,6 +44,16 @@ extern int CASTLE_MASK[64];
  * @param to (int) second square
  * @return (int) distance, 0 to 7
  */
+/**
+ * Squares attacked by a set of pawns of one colour.
+ * @param color (int) colour of the pawns
+ * @param pawns (U64) pawn bitboard
+ * @return (U64) attacked squares
+ */
+inline U64 pawnAttackSet(int color, U64 pawns) {
+    constexpr U64 FILE_A = 0x0101010101010101ULL, FILE_H = FILE_A << 7;
+    return color == WHITE ? ((pawns << 7) & ~FILE_H) | ((pawns << 9) & ~FILE_A) : ((pawns >> 9) & ~FILE_H) | ((pawns >> 7) & ~FILE_A);
+}
 inline int distance(int from, int to) { return std::max(std::abs(from / 8 - to / 8), std::abs(from % 8 - to % 8)); }
 inline int squareColor(int sq) { return (sq / 8 + sq % 8) % 2; }
 

@@ -15,6 +15,7 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 | S1: time management by best-move stability, score drop, node share | +24.6 Elo, H1 | |
 | S2 to S8 combined (2+0.02) | +128 Elo, H1 | |
 | S9: eval Texel-tuned on Zurichess quiet-labeled (2+0.02) | +39 Elo, H1 | about 2920 ± 34 (400 games vs SF 19 at 2600 to 3190) |
+| R1: non-pawn and move correction history, threat-aware quiet ordering, 3/4 history aging (2+0.02) | +26.9 Elo, H1 | |
 
 ## Done
 
@@ -71,9 +72,9 @@ Rough priority within each group, highest first. Every search or eval item needs
 
 In test order. Each is one SPRT at 5+0.05 with [0, 3]; the first three can share one run to save machine time. Gains quoted are from other engines with neural-net evals, so treat them as a rough guide.
 
-- [ ] Keep 75% of history between searches instead of halving: change `halve` to `* 3 / 4`, or put the factor in `TUNE`. Caissa +4 at STC but about +1 at 40+0.4, so confirm at 20+0.2
-- [ ] Correction history keyed by each side's non-pawn pieces and by the last two moves (Berserk, Weiss: +3 to +7 each at LTC). Needs a `nonPawnKey[2]` updated in `make`; `corrected` sums the tables with weights. Likely worth more here, since a hand-written eval errs by piece setup
-- [ ] Threat bonus in `quietScore`: reward moving a piece off a square attacked by a cheaper piece, penalise moving onto one (Stockfish +2 to +4, Koivisto +4). Compute the attacked-by-pawn, by-minor and by-rook bitboards once per node and check nps
+- [x] Keep 75% of history between searches instead of halving: change `halve` to `* 3 / 4`, or put the factor in `TUNE`. Caissa +4 at STC but about +1 at 40+0.4, so confirm at 20+0.2
+- [x] Correction history keyed by each side's non-pawn pieces and by the last two moves (Berserk, Weiss: +3 to +7 each at LTC). Needs a `nonPawnKey[2]` updated in `make`; `corrected` sums the tables with weights. Likely worth more here, since a hand-written eval errs by piece setup
+- [x] Threat bonus in `quietScore`: reward moving a piece off a square attacked by a cheaper piece, penalise moving onto one (Stockfish +2 to +4, Koivisto +4). Compute the attacked-by-pawn, by-minor and by-rook bitboards once per node and check nps
 - [ ] Capture history keyed also by whether the destination is attacked, captures scored as history plus 7 times victim value, losing captures ordered after quiets (Berserk, Ethereal: +2 to +3)
 - [ ] Eval-difference update: when the opponent's last quiet move dropped our static eval, raise its history (Obsidian +4, inconclusive). Uses `evalStack`, skip when either side was in check
 - [ ] Continuation history at 4 and 6 plies: extend `continuationAt`, update at about half and 0.4 of the 1-ply bonus

@@ -52,7 +52,7 @@ Tunable TUNE[TUNE_COUNT] = {
     {"FutMargin", 100, 40, 250}, {"SeeQuiet", 50, 10, 150}, {"SeeNoisy", 100, 30, 250}, {"Singular", 2, 1, 5},
     {"LmrBase", 75, 0, 200}, {"LmrDiv", 225, 120, 400}, {"LmrHist", 12288, 4096, 32768}, {"Bonus", 16, 4, 40},
     {"BonusMax", 1600, 400, 4000}, {"Malus", 20, 4, 40}, {"MalusLin", 32, 0, 128}, {"MalusMax", 2000, 400, 4000},
-    {"Aspiration", 25, 8, 60}, {"QsDelta", 200, 50, 400}};
+    {"Aspiration", 25, 8, 60}, {"QsDelta", 200, 50, 400}, {"ThreatOrder", 16, 0, 64}};
 static int tuned(int i) { return TUNE[i].value; }
 
 static int REDUCTIONS[64][64];
@@ -65,13 +65,30 @@ void initReductions() {
 }
 
 /**
- * Halves every entry of a possibly nested array, aging history between searches.
- * @param table (T(&)[N]) array to halve in place
+ * Scales every entry of a possibly nested array to three quarters, aging history between searches.
+ * @param table (T(&)[N]) array to age in place
  */
-template <typename T, size_t N> static void halve(T (&table)[N]) {
+template <typename T, size_t N> static void age(T (&table)[N]) {
     for (auto &entry : table)
-        if constexpr (std::is_arithmetic_v<T>) entry /= 2;
-        else halve(entry);
+        if constexpr (std::is_arithmetic_v<T>) entry = entry * 3 / 4;
+        else age(entry);
+}
+
+/**
+ * For each piece type, the squares the opponent attacks with a cheaper piece.
+ * @param pos (const Position&) position
+ * @param threats (U64[6]) filled per moving piece type; pawns and kings get none
+ */
+static void threatAttacks(const Position &pos, U64 threats[6]) {
+    int them = pos.side ^ 1;
+    U64 occupied = pos.allPieces(), byPawn = pawnAttackSet(them, pos.pieceBB[them][PAWN]), byMinor = byPawn, byRook;
+    for (int type : {KNIGHT, BISHOP})
+        for (U64 pieces = pos.pieceBB[them][type]; pieces;) byMinor |= pieceAttacks(type, popLowest(pieces), occupied);
+    byRook = byMinor;
+    for (U64 pieces = pos.pieceBB[them][ROOK]; pieces;) byRook |= rookAttacks(popLowest(pieces), occupied);
+    threats[KNIGHT] = threats[BISHOP] = byPawn;
+    threats[ROOK] = byMinor;
+    threats[QUEEN] = byRook;
 }
 
 constexpr int CORRECTION_SIZE = 1 << 14, CORRECTION_GRAIN = 256, CORRECTION_MAX = CORRECTION_GRAIN * 32;
@@ -97,8 +114,10 @@ struct Searcher {
     U64 rootNodes[64][64];
     PawnEntry pawnTable[PAWN_TABLE_SIZE];
     int correction[2][CORRECTION_SIZE];
+    int nonPawnCorrection[2][2][CORRECTION_SIZE];
+    int16_t continuationCorrection[12][64][12][64];
 
-    void clearHistory() { memset(butterfly, 0, sizeof(butterfly)); memset(continuationHistory, 0, sizeof(continuationHistory)); memset(captureHistory, 0, sizeof(captureHistory)); memset(correction, 0, sizeof(correction)); }
+    void clearHistory() { memset(butterfly, 0, sizeof(butterfly)); memset(continuationHistory, 0, sizeof(continuationHistory)); memset(captureHistory, 0, sizeof(captureHistory)); memset(correction, 0, sizeof(correction)); memset(nonPawnCorrection, 0, sizeof(nonPawnCorrection)); memset(continuationCorrection, 0, sizeof(continuationCorrection)); }
     void push(const Position &child, int piece, int to, int ply) { keyHistory[keyCount++] = child.key; stackPiece[ply + 2] = piece; stackSquare[ply + 2] = to; }
     int16_t (*continuationAt(int index))[64] { return stackPiece[index] == EMPTY ? nullptr : continuationHistory[stackPiece[index]][stackSquare[index]]; }
     /**
@@ -115,23 +134,41 @@ struct Searcher {
         return score;
     }
     /**
-     * Static eval adjusted by the pawn-structure correction history.
+     * Calls visit(entry, weight) for each correction entry of a node: pawn structure, each side's other pieces, and the last two moves.
      * @param pos (const Position&) position
+     * @param ply (int) distance from root
+     * @param visit (Visit) callback taking the entry and its weight in halves
+     */
+    template <typename Visit> void forEachCorrection(const Position &pos, int ply, Visit visit) {
+        visit(correction[pos.side][pos.pawnKey & (CORRECTION_SIZE - 1)], 2);
+        for (int color : {WHITE, BLACK}) visit(nonPawnCorrection[pos.side][color][pos.nonPawnKey[color] & (CORRECTION_SIZE - 1)], 1);
+        if (stackPiece[ply + 1] != EMPTY && stackPiece[ply] != EMPTY)
+            visit(continuationCorrection[stackPiece[ply + 1]][stackSquare[ply + 1]][stackPiece[ply]][stackSquare[ply]], 1);
+    }
+    /**
+     * Static eval adjusted by the correction histories.
+     * @param pos (const Position&) position
+     * @param ply (int) distance from root
      * @param rawEval (int) uncorrected eval
      * @return (int) corrected eval, kept out of the mate range
      */
-    int corrected(const Position &pos, int rawEval) {
-        return std::clamp(rawEval + correction[pos.side][pos.pawnKey & (CORRECTION_SIZE - 1)] / CORRECTION_GRAIN, -MATE_BOUND + 1, MATE_BOUND - 1);
+    int corrected(const Position &pos, int ply, int rawEval) {
+        int sum = 0;
+        forEachCorrection(pos, ply, [&](auto &entry, int weight) { sum += entry * weight; });
+        return std::clamp(rawEval + sum / (2 * CORRECTION_GRAIN), -MATE_BOUND + 1, MATE_BOUND - 1);
     }
     /**
-     * Moves the correction entry toward the gap between search result and static eval.
+     * Moves each correction entry toward the gap between search result and static eval.
      * @param pos (const Position&) position
+     * @param ply (int) distance from root
      * @param difference (int) search score minus corrected static eval
      * @param depth (int) search depth, the update weight
      */
-    void updateCorrection(const Position &pos, int difference, int depth) {
-        int &entry = correction[pos.side][pos.pawnKey & (CORRECTION_SIZE - 1)], weight = std::min(depth + 1, 16);
-        entry = std::clamp((entry * (256 - weight) + difference * CORRECTION_GRAIN * weight) / 256, -CORRECTION_MAX, CORRECTION_MAX);
+    void updateCorrection(const Position &pos, int ply, int difference, int depth) {
+        int weight = std::min(depth + 1, 16);
+        forEachCorrection(pos, ply, [&](auto &entry, int) {
+            entry = std::clamp((entry * (256 - weight) + difference * CORRECTION_GRAIN * weight) / 256, -CORRECTION_MAX, CORRECTION_MAX);
+        });
     }
     /**
      * Applies a bonus or malus to the capture history of a capture.
@@ -185,6 +222,8 @@ struct Searcher {
      * @param ply (int) distance from root
      */
     void scoreMoves(const Position &pos, MoveList &moves, Move ttMove, int ply) {
+        U64 threats[6] = {};
+        bool threatsReady = false;
         for (int i = 0; i < moves.size; i++) {
             Move move = moves.list[i];
             int victim = pos.captured(move);
@@ -193,7 +232,12 @@ struct Searcher {
             else if (movePromo(move) == QUEEN) moves.score[i] = 950000;
             else if (move == killers[ply][0]) moves.score[i] = 900000;
             else if (move == killers[ply][1]) moves.score[i] = 890000;
-            else moves.score[i] = quietScore(pos, move, ply);
+            else {
+                if (!threatsReady) { threatAttacks(pos, threats); threatsReady = true; }
+                int type = pos.board[moveFrom(move)] % 6;
+                bool fromThreatened = threats[type] & squareBit(moveFrom(move)), toThreatened = threats[type] & squareBit(moveTo(move));
+                moves.score[i] = quietScore(pos, move, ply) + SEE_VALUE[type] * tuned(T_THREAT_ORDER) * (fromThreatened - toThreatened);
+            }
         }
     }
     /**
@@ -243,7 +287,7 @@ struct Searcher {
         bool inCheck = pos.inCheck();
         int standPat = 0, best = -MATE + ply;
         if (!inCheck) {
-            standPat = best = corrected(pos, hit && ttEval > -INF ? ttEval : evaluate(pos, pawnTable));
+            standPat = best = corrected(pos, ply, hit && ttEval > -INF ? ttEval : evaluate(pos, pawnTable));
             if (standPat >= beta) return standPat;
             if (standPat > alpha) alpha = standPat;
         }
@@ -380,7 +424,7 @@ struct Searcher {
         if (hit && !pvNode && ttDepth >= depth && ttCuts(ttFlag, ttScore, alpha, beta)) return ttScore;
 
         int rawEval = inCheck ? -INF : hit && ttEval > -INF ? ttEval : evaluate(pos, pawnTable);
-        int staticEval = inCheck ? -INF : corrected(pos, rawEval);
+        int staticEval = inCheck ? -INF : corrected(pos, ply, rawEval);
         evalStack[ply] = staticEval;
         int prevEval = ply >= 2 ? evalStack[ply - 2] : -INF;
         if (prevEval == -INF && ply >= 4) prevEval = evalStack[ply - 4];
@@ -469,7 +513,7 @@ struct Searcher {
         if (!excludedMove) transpositionTable.store(pos.key, bestMove, toTT(best, ply), rawEval, depth, flag);
         if (!inCheck && !excludedMove && (!bestMove || pos.captured(bestMove) < 0) && std::abs(best) < MATE_BOUND &&
             !(flag == BOUND_LOWER && best <= staticEval) && !(flag == BOUND_UPPER && best >= staticEval))
-            updateCorrection(pos, best - staticEval, depth);
+            updateCorrection(pos, ply, best - staticEval, depth);
         return best;
     }
 
@@ -502,7 +546,7 @@ struct Searcher {
         memset(excluded, 0, sizeof(excluded));
         stackPiece[0] = stackPiece[1] = EMPTY;
         memset(rootNodes, 0, sizeof(rootNodes));
-        halve(butterfly); halve(continuationHistory); halve(captureHistory);
+        age(butterfly); age(continuationHistory); age(captureHistory);
         Move best = 0, prevBest = 0;
         int score = 0, prevScore = 0, stability = 0;
         for (int depth = 1 + (threadId & 1); depth <= maxDepth; depth++) {
