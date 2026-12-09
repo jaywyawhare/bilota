@@ -23,6 +23,7 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 | R7: minor and major piece correction history (2+0.02) | +13.7 Elo, H1 | |
 | R8: shallower search after alpha is raised, more reduction after child cutoffs and noisy hash moves, decaying quiet malus (2+0.02) | +12.7 Elo, H1 | |
 | R9: history update on hash-table cutoffs, blended reverse futility score, PV late-move extension (2+0.02) | +7.8 Elo, LLR 2.63 at 6000 games, kept | |
+| R10: reduced-move re-search depth set by the reduced score (2+0.02) | +22.0 Elo, H1 | |
 
 ## Done
 

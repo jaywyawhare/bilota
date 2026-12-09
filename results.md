@@ -41,3 +41,5 @@ Every SPRT run appends a row here (`scripts/compare_versions.sh`). The rows belo
 | 2026-12-10 | caplmr | Reduce losing captures late in the move list | R8 | 2+0.02 | [0, 5] | 2.15 +/- 5.70 | 5012 | stopped, no clear gain |
 | 2026-12-10 | qsblend | Blend fail-high scores toward beta in qsearch | R8 | 2+0.02 | [0, 5] | -1.47 +/- 7.86 | 2600 | stopped, no gain |
 | 2026-12-10 | R9 | ttcut, rfpblend, pvlmrneg together | R8 | 2+0.02 | [0, 5] | 7.76 +/- 5.22 | 6002 | stopped at LLR 2.63 of 2.94, interval above zero, kept |
+| 2026-12-10 | lmrdeep | Re-search reduced moves deeper or shallower by their reduced score | R8 | 2+0.02 | [0, 5] | 10.59 +/- 5.94 | 4726 | H1 was accepted |
+| 2026-12-10 | R10 | Re-search reduced moves deeper or shallower by their reduced score | R9 | 2+0.02 | [0, 5] | 21.99 +/- 8.81 | 1978 | H1 was accepted |

@@ -525,7 +525,10 @@ struct Searcher {
             else {
                 int reduction = depth >= 3 && quiet && !inCheck ? std::clamp(lmrReduction(node, child, move, legal, historyScore), -pvNode, newDepth - 1) : 0;
                 score = -negamax(child, -alpha - 1, -alpha, newDepth - reduction, ply + 1, true);
-                if (score > alpha && reduction) score = -negamax(child, -alpha - 1, -alpha, newDepth, ply + 1, true);
+                if (score > alpha && reduction) {
+                    if (reduction > 0) newDepth += (score > best + 50) - (score < best + 8);
+                    score = -negamax(child, -alpha - 1, -alpha, newDepth, ply + 1, true);
+                }
                 if (score > alpha && score < beta) score = -negamax(child, -beta, -alpha, newDepth, ply + 1, true);
             }
             keyCount--;
