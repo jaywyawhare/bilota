@@ -8,4 +8,3 @@ tune_params*
 *.txt
 spsa_state.json
 __pycache__/
-results.md
