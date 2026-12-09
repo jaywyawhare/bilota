@@ -39,6 +39,11 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 - [x] Renamed files and the remaining short names (`tt` to `transposition`, `spsa.py` to `tune_search.py`, `tune.py` to `tune_eval.py`, `m` to `move`, `c` to `color`); bench, trace and tuner output unchanged
 - [x] Descriptive file names: `board_tables`, `evaluation`, `transposition_table`, `docs/architecture.md`, and scripts named for what they do (`compare_versions.sh`, `rate_vs_stockfish.sh`, `stress_test.sh`, `test_move_generation.sh`, `test_uci.sh`, `generate_games.sh`, `common.sh`); `stress_test.sh` no longer fails when no game crashes
 - [x] Published to GitHub `main`
+- [x] Self-tests (`./bilota selftest`, first step of `make test`): eval colour symmetry, incremental key and eval state over 2000 random moves, SEE cases, TT round trip
+- [x] `make debug` sanitizer build (address, undefined); the release workflow gates on it, `make check` and `-Werror` before building six platforms
+- [x] UCI reports illegal moves, bad option values and unknown options with `info string` instead of crashing
+- [x] `Node` and `TriedMoves` structs for `lmrReduction` and `onCutoff`; bench unchanged
+- [x] Docs index, architecture rules in AGENTS.md, sample win against Stockfish 3190 in `docs/`
 
 ## In progress
 
@@ -125,18 +130,19 @@ Rough priority within each group, highest first. Every search or eval item needs
 - [ ] Regular rating against a fixed engine pool, not only Stockfish limited
 - [ ] Track bench and nps per commit in `results.md`
 - [ ] Data generation pipeline: self-play with search-score labels, for tuning and for NNUE later
-- [ ] Sanitizer and debug builds (`-fsanitize=address,undefined`) in `make test`
-- [ ] Continuous integration: build, `make check`, `make test` on every push
+- [x] Sanitizer and debug builds (`make debug`)
+- [x] Continuous integration on release: `make check`, sanitizers, `-Werror` build and `make test` on six platforms
+- [ ] Run the same checks on every push to `main`
 
 ### Code health
 
 - [ ] Reduce `Searcher` size so each thread allocates less
-- [ ] Unit tests for SEE, repetition, fifty-move and TT packing
+- [x] Unit tests for SEE and TT packing (self-tests); repetition and fifty-move covered by the UCI tests
 
 ### Release
 
 - [ ] Version number and changelog
-- [ ] Builds for x86-64 (popcnt, bmi2, avx2) and Apple silicon
+- [x] Release builds: Linux x86-64-v3, x86-64-v2 and arm64, macOS arm64, Windows x86-64-v3 and v2
 - [ ] Submit to CCRL or a public rating list
 
 ## Not planned
