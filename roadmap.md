@@ -140,7 +140,7 @@ In test order. Each is one SPRT at 5+0.05 with [0, 3]; the first three can share
 - [ ] Data generation pipeline: self-play with search-score labels, for tuning and for NNUE later
 - [x] Sanitizer and debug builds (`make debug`)
 - [x] Continuous integration on release: `make check`, sanitizers, `-Werror` build and `make test` on six platforms
-- [ ] Run the same checks on every push to `main`
+- [x] Run the same checks on every push to `main` (docs-only pushes skipped)
 
 ### Code health
 
