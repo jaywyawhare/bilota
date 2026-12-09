@@ -78,7 +78,7 @@ static void testEvalSymmetry() {
  * @return (bool) true when every incremental value matches
  */
 static bool matchesRecount(const Position &pos) {
-    U64 key = 0, pawnKey = 0, nonPawnKey[2] = {};
+    U64 key = 0, pawnKey = 0, nonPawnKey[2] = {}, pieceKey[2] = {};
     int pstMg[2] = {}, pstEg[2] = {}, phase = 0;
     for (int sq = 0; sq < 64; sq++) {
         int piece = pos.board[sq];
@@ -87,6 +87,8 @@ static bool matchesRecount(const Position &pos) {
         key ^= ZOBRIST_PIECE[piece][sq];
         if (type == PAWN) pawnKey ^= ZOBRIST_PIECE[piece][sq];
         else nonPawnKey[color] ^= ZOBRIST_PIECE[piece][sq];
+        if (type != PAWN) pieceKey[type >= ROOK && type != KING] ^= ZOBRIST_PIECE[piece][sq];
+        if (type == KING) pieceKey[1] ^= ZOBRIST_PIECE[piece][sq];
         pstMg[color] += PST_MG[color][type][sq];
         pstEg[color] += PST_EG[color][type][sq];
         phase += PHASE_WEIGHT[type];
@@ -94,7 +96,7 @@ static bool matchesRecount(const Position &pos) {
     key ^= ZOBRIST_CASTLE[pos.castleRights];
     if (pos.epSquare >= 0) key ^= ZOBRIST_EP[pos.epSquare & 7];
     if (pos.side) key ^= ZOBRIST_SIDE;
-    return key == pos.key && pawnKey == pos.pawnKey && nonPawnKey[WHITE] == pos.nonPawnKey[WHITE] && nonPawnKey[BLACK] == pos.nonPawnKey[BLACK] && phase == pos.phase && pstMg[WHITE] == pos.pstMg[WHITE] &&
+    return key == pos.key && pawnKey == pos.pawnKey && nonPawnKey[WHITE] == pos.nonPawnKey[WHITE] && nonPawnKey[BLACK] == pos.nonPawnKey[BLACK] && pieceKey[0] == pos.pieceKey[0] && pieceKey[1] == pos.pieceKey[1] && phase == pos.phase && pstMg[WHITE] == pos.pstMg[WHITE] &&
            pstMg[BLACK] == pos.pstMg[BLACK] && pstEg[WHITE] == pos.pstEg[WHITE] && pstEg[BLACK] == pos.pstEg[BLACK];
 }
 

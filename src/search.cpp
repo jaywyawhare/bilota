@@ -118,9 +118,10 @@ struct Searcher {
     PawnEntry pawnTable[PAWN_TABLE_SIZE];
     int correction[2][CORRECTION_SIZE];
     int nonPawnCorrection[2][2][CORRECTION_SIZE];
+    int pieceCorrection[2][2][CORRECTION_SIZE];
     int16_t continuationCorrection[12][64][12][64];
 
-    void clearHistory() { memset(butterfly, 0, sizeof(butterfly)); memset(continuationHistory, 0, sizeof(continuationHistory)); memset(captureHistory, 0, sizeof(captureHistory)); memset(correction, 0, sizeof(correction)); memset(nonPawnCorrection, 0, sizeof(nonPawnCorrection)); memset(continuationCorrection, 0, sizeof(continuationCorrection)); }
+    void clearHistory() { memset(butterfly, 0, sizeof(butterfly)); memset(continuationHistory, 0, sizeof(continuationHistory)); memset(captureHistory, 0, sizeof(captureHistory)); memset(correction, 0, sizeof(correction)); memset(nonPawnCorrection, 0, sizeof(nonPawnCorrection)); memset(pieceCorrection, 0, sizeof(pieceCorrection)); memset(continuationCorrection, 0, sizeof(continuationCorrection)); }
     /**
      * Records a move made at a ply for repetition, continuation history and the eval-difference update.
      * @param child (const Position&) position after the move
@@ -158,6 +159,7 @@ struct Searcher {
     template <typename Visit> void forEachCorrection(const Position &pos, int ply, Visit visit) {
         visit(correction[pos.side][pos.pawnKey & (CORRECTION_SIZE - 1)], 2);
         for (int color : {WHITE, BLACK}) visit(nonPawnCorrection[pos.side][color][pos.nonPawnKey[color] & (CORRECTION_SIZE - 1)], 1);
+        for (int group : {0, 1}) visit(pieceCorrection[pos.side][group][pos.pieceKey[group] & (CORRECTION_SIZE - 1)], 1);
         if (stackPiece[ply + 1] != EMPTY && stackPiece[ply] != EMPTY)
             visit(continuationCorrection[stackPiece[ply + 1]][stackSquare[ply + 1]][stackPiece[ply]][stackSquare[ply]], 1);
     }

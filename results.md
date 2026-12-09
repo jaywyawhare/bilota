@@ -18,3 +18,4 @@ Every SPRT run appends a row here (`scripts/compare_versions.sh`). The rows belo
 | 2026-12-09 | R4 | Continuation history at four and six plies | R3 | 2+0.02 | [0, 5] | 2.10 +/- 4.20 | 10400 | stopped, no clear gain |
 | 2026-12-09 | R5 | Pawn and low-ply history | R3 | 2+0.02 | [0, 5] | 0.92 +/- 5.33 | 6010 | stopped, no clear gain |
 | 2026-12-09 | R6 | Store qsearch results in the hash table | R3 | 2+0.02 | [0, 5] | 13.33 +/- 6.74 | 3572 | H1 was accepted |
+| 2026-12-09 | R7 | Add correction history for minor and major piece placement | R3 | 2+0.02 | [0, 5] | 13.65 +/- 6.92 | 3616 | H1 was accepted |
