@@ -3,13 +3,17 @@
 TranspositionTable transpositionTable;
 
 /**
- * Reallocates the table to the largest power-of-two number of buckets that fits.
+ * Reallocates the table, 64-byte aligned so each bucket is one cache line, to the largest power-of-two number of buckets that fits.
  * @param megabytes (size_t) size budget in MiB
  */
 void TranspositionTable::resize(size_t megabytes) {
     size_t buckets = 1;
     while (buckets * 2 * BUCKET_SIZE * sizeof(HashEntry) <= megabytes * 1024 * 1024) buckets *= 2;
-    entries.reset(new HashEntry[buckets * BUCKET_SIZE]); mask = buckets - 1; clear();
+    size_t count = buckets * BUCKET_SIZE;
+    entries.reset(static_cast<HashEntry *>(::operator new[](count * sizeof(HashEntry), BUCKET_ALIGN)));
+    std::uninitialized_default_construct_n(entries.get(), count);
+    mask = buckets - 1;
+    clear();
 }
 
 void TranspositionTable::clear() {

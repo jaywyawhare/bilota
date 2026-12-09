@@ -113,7 +113,7 @@ struct Searcher {
     int16_t continuationCorrection[12][64][12][64];
 
     void clearHistory() { memset(butterfly, 0, sizeof(butterfly)); memset(continuationHistory, 0, sizeof(continuationHistory)); memset(captureHistory, 0, sizeof(captureHistory)); memset(correction, 0, sizeof(correction)); memset(nonPawnCorrection, 0, sizeof(nonPawnCorrection)); memset(continuationCorrection, 0, sizeof(continuationCorrection)); }
-    void push(const Position &child, int piece, int to, int ply) { keyHistory[keyCount++] = child.key; stackPiece[ply + 2] = piece; stackSquare[ply + 2] = to; }
+    void push(const Position &child, int piece, int to, int ply) { transpositionTable.prefetch(child.key); keyHistory[keyCount++] = child.key; stackPiece[ply + 2] = piece; stackSquare[ply + 2] = to; }
     int16_t (*continuationAt(int index))[64] { return stackPiece[index] == EMPTY ? nullptr : continuationHistory[stackPiece[index]][stackSquare[index]]; }
     /**
      * History score of a quiet move: butterfly plus one- and two-ply continuation history.
@@ -296,6 +296,7 @@ struct Searcher {
             if (!inCheck && (moves.score[i] < 0 || (!movePromo(move) && victim >= 0 && standPat + SEE_VALUE[victim] + tuned(T_QSEARCH_DELTA) <= alpha))) continue;
             Position child = pos;
             if (!child.make(move)) continue;
+            transpositionTable.prefetch(child.key);
             int score = -qsearch(child, -beta, -alpha, ply + 1);
             if (stopFlag) return 0;
             if (score > best) {
