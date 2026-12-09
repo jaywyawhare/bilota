@@ -4,7 +4,7 @@
 
 A UCI chess engine in C++20: bitboards, principal variation search, a hand-written evaluation tuned on 1.4M positions, and multithreaded search. No dependencies beyond the standard library.
 
-**Strength:** about 2700 Elo against strength-limited Stockfish at 10+0.1 when last measured. Versions since then have gained about 190 Elo in self-play and have not been re-rated yet.
+**Strength:** about 2900 Elo (2920 ± 34) against Stockfish 19 limited to 2600 to 3190 Elo, 400 games at 10+0.1.
 
 ## Quick start
 

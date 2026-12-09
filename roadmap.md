@@ -14,7 +14,7 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 | E: Texel tune of non-PST terms | stopped, untested | |
 | S1: time management by best-move stability, score drop, node share | +24.6 Elo, H1 | |
 | S2 to S8 combined (2+0.02) | +128 Elo, H1 | |
-| S9: eval Texel-tuned on Zurichess quiet-labeled (2+0.02) | +39 Elo, H1 | not yet measured |
+| S9: eval Texel-tuned on Zurichess quiet-labeled (2+0.02) | +39 Elo, H1 | about 2920 ± 34 (400 games vs SF 19 at 2600 to 3190) |
 
 ## Done
 
@@ -46,7 +46,7 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 
 ## Next
 
-- [ ] Short rating against limited Stockfish
+- [x] Rating against limited Stockfish: about 2920 ± 34, 400 games
 - [ ] Re-run loss analysis on the new games
 - [ ] Measure the PGO speedup on an idle machine
 - [ ] Full `scripts/stress_test.sh` run (60-game run passed)
