@@ -13,6 +13,15 @@
   <img src="https://img.shields.io/badge/Elo-~2900-success" alt="Elo ~2900" />
 </p>
 
+## Why Bilota
+
+- **About 2900 Elo with a hand-written eval.** No neural network: every eval term is readable and tuned on real positions.
+- **Every change is proven.** A search or eval change is kept only after it wins an SPRT match; the full log is in [results.md](results.md).
+- **No dependencies.** C++20 and the standard library, nothing else.
+- **Runs everywhere.** Prebuilt binaries for Linux, macOS and Windows, and builds with clang or gcc on x86-64 and ARM.
+- **Built to be tuned.** A Texel tuner for the eval and an SPSA tuner for the search ship with it.
+- **Small enough to read.** About 1,600 lines in six source files.
+
 **Strength:** about 2900 Elo (2920 ± 34) against Stockfish 19 limited to 2600 to 3190 Elo, 400 games at 10+0.1.
 
 ## Quick start
