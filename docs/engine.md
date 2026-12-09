@@ -5,7 +5,7 @@
 | `src/bitboard.*` | types, move encoding, attack tables, magics, Zobrist keys |
 | `src/position.*` | `Position`, make, move generation, SEE, `Game`, perft |
 | `src/eval.*` | eval parameters `P`, `evaluate`, pawn hash entries |
-| `src/tt.*` | transposition table |
+| `src/transposition.*` | transposition table |
 | `src/search.*` | time limits, tunables, `Searcher`, Lazy SMP |
 | `src/main.cpp` | UCI loop, bench, trace, params |
 

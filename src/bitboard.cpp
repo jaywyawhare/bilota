@@ -9,27 +9,27 @@ int CASTLE_MASK[64];
 /**
  * Computes slider attacks by walking rays; used only to build the magic tables.
  * @param sq (int) origin square
- * @param occ (U64) occupied squares
+ * @param occupied (U64) occupied squares
  * @param bishop (bool) diagonal rays when true, orthogonal otherwise
  * @return (U64) attacked squares
  */
-static U64 slideAttacks(int sq, U64 occ, bool bishop) {
+static U64 slideAttacks(int sq, U64 occupied, bool bishop) {
     static const int ROOK_DIRS[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
     static const int BISHOP_DIRS[4][2] = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
     U64 attacks = 0;
-    for (auto &dir : bishop ? BISHOP_DIRS : ROOK_DIRS) {
-        int r = sq / 8 + dir[0], f = sq % 8 + dir[1];
-        while (r >= 0 && r < 8 && f >= 0 && f < 8) {
-            attacks |= bit(r * 8 + f);
-            if (occ & bit(r * 8 + f)) break;
-            r += dir[0]; f += dir[1];
+    for (auto &step : bishop ? BISHOP_DIRS : ROOK_DIRS) {
+        int rank = sq / 8 + step[0], file = sq % 8 + step[1];
+        while (rank >= 0 && rank < 8 && file >= 0 && file < 8) {
+            attacks |= squareBit(rank * 8 + file);
+            if (occupied & squareBit(rank * 8 + file)) break;
+            rank += step[0]; file += step[1];
         }
     }
     return attacks;
 }
 
-static U64 rng = 0x9E3779B97F4A7C15ULL;
-static U64 rand64() { rng ^= rng >> 12; rng ^= rng << 25; rng ^= rng >> 27; return rng * 2685821657736338717ULL; }
+static U64 rngState = 0x9E3779B97F4A7C15ULL;
+static U64 rand64() { rngState ^= rngState >> 12; rngState ^= rngState << 25; rngState ^= rngState >> 27; return rngState * 2685821657736338717ULL; }
 
 /**
  * Finds magic multipliers for every square and fills the shared attack table.
@@ -38,30 +38,30 @@ static U64 rand64() { rng ^= rng >> 12; rng ^= rng << 25; rng ^= rng >> 27; retu
  * @param bishop (bool) bishop magics when true, rook otherwise
  */
 static void initMagics(Magic *magics, U64 *table, bool bishop) {
-    U64 occs[4096], refs[4096];
+    U64 occupancies[4096], attackSets[4096];
     int owner[4096] = {}, attempt = 0;
     for (int sq = 0, offset = 0; sq < 64; sq++) {
         U64 edges = ((0xFFULL | 0xFF00000000000000ULL) & ~(0xFFULL << (sq / 8 * 8))) |
                     ((0x0101010101010101ULL | 0x8080808080808080ULL) & ~(0x0101010101010101ULL << (sq % 8)));
-        Magic &m = magics[sq];
-        m.mask = slideAttacks(sq, 0, bishop) & ~edges;
-        m.shift = 64 - popcnt(m.mask);
-        m.attacks = table + offset;
-        int n = 0;
-        U64 sub = 0;
-        do { occs[n] = sub; refs[n++] = slideAttacks(sq, sub, bishop); sub = (sub - m.mask) & m.mask; } while (sub);
+        Magic &entry = magics[sq];
+        entry.mask = slideAttacks(sq, 0, bishop) & ~edges;
+        entry.shift = 64 - popCount(entry.mask);
+        entry.attacks = table + offset;
+        int count = 0;
+        U64 subset = 0;
+        do { occupancies[count] = subset; attackSets[count++] = slideAttacks(sq, subset, bishop); subset = (subset - entry.mask) & entry.mask; } while (subset);
         auto fits = [&] {
             attempt++;
-            for (int i = 0; i < n; i++) {
-                int idx = (int)((occs[i] * m.magic) >> m.shift);
-                if (owner[idx] != attempt) { owner[idx] = attempt; m.attacks[idx] = refs[i]; }
-                else if (m.attacks[idx] != refs[i]) return false;
+            for (int i = 0; i < count; i++) {
+                int index = (int)((occupancies[i] * entry.magic) >> entry.shift);
+                if (owner[index] != attempt) { owner[index] = attempt; entry.attacks[index] = attackSets[i]; }
+                else if (entry.attacks[index] != attackSets[i]) return false;
             }
             return true;
         };
-        do m.magic = rand64() & rand64() & rand64();
-        while (popcnt((m.magic * m.mask) >> 56) < 6 || !fits());
-        offset += 1 << (64 - m.shift);
+        do entry.magic = rand64() & rand64() & rand64();
+        while (popCount((entry.magic * entry.mask) >> 56) < 6 || !fits());
+        offset += 1 << (64 - entry.shift);
     }
 }
 
@@ -70,16 +70,16 @@ static void initMagics(Magic *magics, U64 *table, bool bishop) {
  */
 void initTables() {
     for (int sq = 0; sq < 64; sq++) {
-        int r = sq / 8, f = sq % 8;
-        auto add = [&](U64 &table, int dr, int df) {
-            int nr = r + dr, nf = f + df;
-            if (nr >= 0 && nr < 8 && nf >= 0 && nf < 8) table |= bit(nr * 8 + nf);
+        int rank = sq / 8, file = sq % 8;
+        auto add = [&](U64 &table, int rankStep, int fileStep) {
+            int toRank = rank + rankStep, toFile = file + fileStep;
+            if (toRank >= 0 && toRank < 8 && toFile >= 0 && toFile < 8) table |= squareBit(toRank * 8 + toFile);
         };
         static const int KNIGHT_STEPS[8][2] = {{1, 2}, {2, 1}, {-1, 2}, {-2, 1}, {1, -2}, {2, -1}, {-1, -2}, {-2, -1}};
-        for (auto &dir : KNIGHT_STEPS) add(KNIGHT_ATTACKS[sq], dir[0], dir[1]);
-        for (int dr = -1; dr <= 1; dr++)
-            for (int df = -1; df <= 1; df++)
-                if (dr || df) add(KING_ATTACKS[sq], dr, df);
+        for (auto &step : KNIGHT_STEPS) add(KNIGHT_ATTACKS[sq], step[0], step[1]);
+        for (int rankStep = -1; rankStep <= 1; rankStep++)
+            for (int fileStep = -1; fileStep <= 1; fileStep++)
+                if (rankStep || fileStep) add(KING_ATTACKS[sq], rankStep, fileStep);
         add(PAWN_ATTACKS[WHITE][sq], 1, -1); add(PAWN_ATTACKS[WHITE][sq], 1, 1);
         add(PAWN_ATTACKS[BLACK][sq], -1, -1); add(PAWN_ATTACKS[BLACK][sq], -1, 1);
         CASTLE_MASK[sq] = 15;

@@ -6,7 +6,7 @@
 
 #include "eval.h"
 #include "search.h"
-#include "tt.h"
+#include "transposition.h"
 
 Game game;
 
@@ -19,80 +19,80 @@ Game game;
 static Move parseMove(const Position &pos, const std::string &text) {
     MoveList moves = legalMoves(pos);
     for (int i = 0; i < moves.size; i++)
-        if (moveStr(moves.move[i]) == text) return moves.move[i];
+        if (moveToUci(moves.list[i]) == text) return moves.list[i];
     return 0;
 }
 
 /**
  * Handles the UCI position command.
- * @param ss (std::istringstream&) arguments after "position"
+ * @param args (std::istringstream&) arguments after "position"
  */
-static void setPosition(std::istringstream &ss) {
+static void setPosition(std::istringstream &args) {
     std::string token, fen;
-    ss >> token;
-    if (token == "startpos") { fen = START_FEN; ss >> token; }
-    else if (token == "fen") { while (ss >> token && token != "moves") fen += token + " "; }
+    args >> token;
+    if (token == "startpos") { fen = START_FEN; args >> token; }
+    else if (token == "fen") { while (args >> token && token != "moves") fen += token + " "; }
     game.set(fen);
     if (token == "moves")
-        while (ss >> token) {
-            Move m = parseMove(game.pos, token);
-            if (!m) break;
-            game.pos.make(m);
+        while (args >> token) {
+            Move move = parseMove(game.pos, token);
+            if (!move) break;
+            game.pos.make(move);
             game.history.push_back(game.pos.key);
         }
 }
 
 /**
  * Handles the UCI setoption command, including the search tunables.
- * @param ss (std::istringstream&) arguments after "setoption"
+ * @param args (std::istringstream&) arguments after "setoption"
  */
-static void setOption(std::istringstream &ss) {
+static void setOption(std::istringstream &args) {
     std::string rest;
-    std::getline(ss, rest);
+    std::getline(args, rest);
     size_t from = rest.find("name ") + 5, at = rest.find(" value ");
     std::string name = rest.substr(from, at - from), value = at == std::string::npos ? "" : rest.substr(at + 7);
-    if (name == "Hash") tt.resize(std::stoul(value));
+    if (name == "Hash") transpositionTable.resize(std::stoul(value));
     else if (name == "Threads") numThreads = std::max(1, std::stoi(value));
     else if (name == "Move Overhead") moveOverhead = std::max(0, std::stoi(value));
     else
         for (auto &tunable : TUNE)
-            if (name == tunable.name) { tunable.value = std::clamp(std::stoi(value), tunable.min, tunable.max); initLMR(); }
+            if (name == tunable.name) { tunable.value = std::clamp(std::stoi(value), tunable.min, tunable.max); initReductions(); }
 }
 
 /**
  * Handles the UCI go command: runs perft, or sets time limits and starts the search thread.
- * @param ss (std::istringstream&) arguments after "go"
+ * @param args (std::istringstream&) arguments after "go"
  * @param searchThread (std::thread&) receives the running search
  */
-static void go(std::istringstream &ss, std::thread &searchThread) {
+static void go(std::istringstream &args, std::thread &searchThread) {
     std::string token;
     long long wtime = 0, btime = 0, winc = 0, binc = 0, movetime = 0, movestogo = 0;
-    int depth = MAXPLY - 1, perftDepth = 0;
+    int depth = MAX_PLY - 1, perftDepth = 0;
     bool infinite = false;
-    while (ss >> token) {
-        if (token == "wtime") ss >> wtime; else if (token == "btime") ss >> btime;
-        else if (token == "winc") ss >> winc; else if (token == "binc") ss >> binc;
-        else if (token == "movetime") ss >> movetime; else if (token == "movestogo") ss >> movestogo;
-        else if (token == "depth") ss >> depth; else if (token == "infinite") infinite = true;
-        else if (token == "perft") ss >> perftDepth;
+    while (args >> token) {
+        if (token == "wtime") args >> wtime; else if (token == "btime") args >> btime;
+        else if (token == "winc") args >> winc; else if (token == "binc") args >> binc;
+        else if (token == "movetime") args >> movetime; else if (token == "movestogo") args >> movestogo;
+        else if (token == "depth") args >> depth; else if (token == "infinite") infinite = true;
+        else if (token == "perft") args >> perftDepth;
     }
     if (perftDepth) {
         auto start = Clock::now();
-        U64 n = perft(game.pos, perftDepth);
-        long long ms = msSince(start);
-        std::cout << "perft " << perftDepth << ": " << n << " (" << ms << " ms, " << n * 1000 / ms << " nps)" << std::endl;
+        U64 nodes = perft(game.pos, perftDepth);
+        long long elapsed = msSince(start);
+        std::cout << "perft " << perftDepth << ": " << nodes << " (" << elapsed << " ms, " << nodes * 1000 / elapsed << " nps)" << std::endl;
         return;
     }
-    long long mytime = game.pos.side == WHITE ? wtime : btime, inc = game.pos.side == WHITE ? winc : binc;
+    long long ourTime = game.pos.side == WHITE ? wtime : btime, increment = game.pos.side == WHITE ? winc : binc;
     long long soft = 0, hard = 0;
     if (movetime) soft = hard = std::max(1LL, movetime - moveOverhead);
-    else if (mytime) {
-        long long avail = std::max(1LL, mytime - moveOverhead);
-        long long base = movestogo ? avail / (movestogo + 2) : avail / 20 + inc * 3 / 4;
-        soft = std::max(1LL, std::min(base, avail / 3));
-        hard = std::max(1LL, std::min(base * 3, avail / 2));
+    else if (ourTime) {
+        long long available = std::max(1LL, ourTime - moveOverhead);
+        long long baseTime = movestogo ? available / (movestogo + 2) : available / 20 + increment * 3 / 4;
+        soft = std::max(1LL, std::min(baseTime, available / 3));
+        hard = std::max(1LL, std::min(baseTime * 3, available / 2));
     }
-    setLimits(depth, soft, hard, infinite, !movetime && mytime);
+    setLimits(depth, soft, hard, infinite, !movetime && ourTime);
     searchThread = std::thread([] { runSearch(game, true); });
 }
 
@@ -110,24 +110,24 @@ static void bench() {
     silent = true;
     U64 total = 0;
     auto start = Clock::now();
-    for (auto f : fens) {
-        game.set(f);
-        tt.clear();
+    for (auto fen : fens) {
+        game.set(fen);
+        transpositionTable.clear();
         setLimits(13, 0, 0, false, false);
         runSearch(game, false);
         total += totalNodes();
     }
     silent = false;
-    long long ms = msSince(start);
-    std::cout << "bench: " << total << " nodes " << total * 1000 / ms << " nps " << ms << " ms" << std::endl;
+    long long elapsed = msSince(start);
+    std::cout << "bench: " << total << " nodes " << total * 1000 / elapsed << " nps " << elapsed << " ms" << std::endl;
 }
 
 /**
  * Prints the eval parameters, one "group mg eg" line each; the tuner freezes by group.
  */
 static void dumpParams() {
-    for (int i = 0; i < NPARAMS; i++) {
-        std::string group = i < P_MOB ? "pst" : i < P_DANGER_Q ? "mobility" + std::to_string((i - P_MOB) / 28)
+    for (int i = 0; i < PARAM_COUNT; i++) {
+        std::string group = i < P_MOBILITY ? "pst" : i < P_DANGER_QUEEN ? "mobility" + std::to_string((i - P_MOBILITY) / 28)
                           : i < P_PASSED ? "danger" : i < P_DOUBLED ? "passed" : "scalar";
         std::cout << group << ' ' << PARAMS[i].mg << ' ' << PARAMS[i].eg << '\n';
     }
@@ -138,22 +138,22 @@ static void dumpParams() {
  */
 static void trace() {
     std::string line;
-    std::vector<int> coefs(NPARAMS);
+    std::vector<int> coefs(PARAM_COUNT);
     while (std::getline(std::cin, line)) {
-        size_t bar = line.find('|');
-        if (bar == std::string::npos) continue;
+        size_t separator = line.find('|');
+        if (separator == std::string::npos) continue;
         Position pos;
-        pos.setFen(line.substr(0, bar));
+        pos.setFen(line.substr(0, separator));
         if (pos.inCheck()) continue;
         MoveList moves;
         pos.generate(moves, true);
         bool noisy = false;
-        for (int i = 0; i < moves.size && !noisy; i++) noisy = movePromo(moves.move[i]) || pos.see(moves.move[i], 1);
+        for (int i = 0; i < moves.size && !noisy; i++) noisy = movePromo(moves.list[i]) || pos.see(moves.list[i], 1);
         if (noisy) continue;
         std::fill(coefs.begin(), coefs.end(), 0);
         evaluate(pos, nullptr, coefs.data());
-        std::cout << line.substr(bar + 1) << ' ' << std::min(pos.phase, 24);
-        for (int i = 0; i < NPARAMS; i++)
+        std::cout << line.substr(separator + 1) << ' ' << std::min(pos.phase, 24);
+        for (int i = 0; i < PARAM_COUNT; i++)
             if (coefs[i]) std::cout << ' ' << i << ':' << coefs[i];
         std::cout << '\n';
     }
@@ -167,8 +167,8 @@ static void trace() {
  */
 int main(int argc, char **argv) {
     std::ios::sync_with_stdio(false);
-    initTables(); initEval(); initLMR();
-    tt.resize(64);
+    initTables(); initEval(); initReductions();
+    transpositionTable.resize(64);
     game.set(START_FEN);
     std::string mode = argc > 1 ? argv[1] : "";
     if (mode == "bench") { bench(); return 0; }
@@ -178,8 +178,8 @@ int main(int argc, char **argv) {
     auto joinSearch = [&] { if (searchThread.joinable()) { stopFlag = true; infiniteSearch = false; searchThread.join(); } };
     std::string line;
     while (std::getline(std::cin, line)) {
-        std::istringstream ss(line);
-        std::string command; ss >> command;
+        std::istringstream args(line);
+        std::string command; args >> command;
         if (command == "uci") {
             std::cout << "id name Bilota\nid author the Bilota authors\n"
                       << "option name Hash type spin default 64 min 1 max 65536\n"
@@ -188,10 +188,10 @@ int main(int argc, char **argv) {
             for (auto &tunable : TUNE) std::cout << "option name " << tunable.name << " type spin default " << tunable.value << " min " << tunable.min << " max " << tunable.max << '\n';
             std::cout << "uciok" << std::endl;
         } else if (command == "isready") std::cout << "readyok" << std::endl;
-        else if (command == "ucinewgame") { joinSearch(); tt.clear(); clearSearch(); }
-        else if (command == "setoption") { joinSearch(); setOption(ss); }
-        else if (command == "position") { joinSearch(); setPosition(ss); }
-        else if (command == "go") { joinSearch(); go(ss, searchThread); }
+        else if (command == "ucinewgame") { joinSearch(); transpositionTable.clear(); clearSearch(); }
+        else if (command == "setoption") { joinSearch(); setOption(args); }
+        else if (command == "position") { joinSearch(); setPosition(args); }
+        else if (command == "go") { joinSearch(); go(args, searchThread); }
         else if (command == "stop") joinSearch();
         else if (command == "quit") { joinSearch(); break; }
         else if (command == "eval") std::cout << "eval (stm): " << evaluate(game.pos) << std::endl;

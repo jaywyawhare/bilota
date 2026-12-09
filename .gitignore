@@ -4,7 +4,7 @@ tools/
 *.pgn
 *.log
 config.json
-tune_*
+tune_params*
 *.txt
 spsa_state.json
 __pycache__/

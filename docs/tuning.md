@@ -5,14 +5,14 @@
 Fits the `P` weights so that `sigmoid(eval)` predicts game results.
 
 ```sh
-python3 scripts/tune.py --freeze pst,danger tools/data/quiet-labeled.v7.epd out.txt
+python3 scripts/tune_eval.py --freeze pst,danger tools/data/quiet-labeled.v7.epd out.txt
 ```
 
 - Input is PGN games or labeled EPD. Only quiet positions are used: not in check, and no winning capture.
 - 10% of the games are held out. The run tries three L2 strengths and keeps the one with the lowest holdout error.
 - `--freeze` keeps parameter groups fixed. Groups: `pst`, `mobility0` to `mobility5`, `danger`, `passed`, `scalar`.
 - Mobility tables are re-centered after the fit, so piece values do not drift.
-- The output is a `const Score PARAMS[NPARAMS]` literal. Paste it over the one in `src/eval.cpp`, then run an SPRT.
+- The output is a `const Score PARAMS[PARAM_COUNT]` literal. Paste it over the one in `src/eval.cpp`, then run an SPRT.
 
 Needs Python with `chess`, `numpy` and `scipy`.
 
@@ -21,7 +21,7 @@ Data: Zurichess `quiet-labeled.v7.epd` (1.43M positions), or self-play from `./s
 ## Search (SPSA)
 
 ```sh
-python3 scripts/spsa.py 1000 5+0.05
+python3 scripts/tune_search.py 1000 5+0.05
 ```
 
 - Tunes every constant in the `TUNE` table through its UCI option.
