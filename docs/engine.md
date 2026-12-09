@@ -1,0 +1,66 @@
+# Engine
+
+| File | Holds |
+|---|---|
+| `src/bitboard.*` | types, move encoding, attack tables, magics, Zobrist keys |
+| `src/position.*` | `Position`, make, move generation, SEE, `Game`, perft |
+| `src/eval.*` | eval parameters `P`, `evaluate`, pawn hash entries |
+| `src/tt.*` | transposition table |
+| `src/search.*` | time limits, tunables, `Searcher`, Lazy SMP |
+| `src/main.cpp` | UCI loop, bench, trace, params |
+
+Headers only declare what other files use. Everything else stays `static` in its `.cpp`.
+
+## Board
+
+- Bitboards per color and piece type, plus a square-to-piece array.
+- Sliding attacks come from magic bitboards built at startup.
+- `Position` is copied for each move (copy-make). `make` returns false when the move leaves the king in check, so move generation stays pseudo-legal.
+- Zobrist hashing keeps a full key and a pawn-only key up to date.
+- Material and piece-square scores are updated incrementally in `addPiece` and `removePiece`.
+
+## Search
+
+`Searcher::iterate` runs iterative deepening with aspiration windows. Each thread has its own `Searcher`; all threads share the transposition table (Lazy SMP).
+
+`negamax` is a principal variation search with:
+
+- transposition table cutoffs and a stored static eval
+- static eval corrected by a pawn-structure correction history
+- razoring, reverse futility pruning, null move pruning, ProbCut
+- internal iterative reduction when there is no TT move
+- late move pruning, futility pruning, SEE pruning, history pruning
+- singular extensions with multicut, check extensions
+- late move reductions adjusted by history, killers, checks and the improving flag
+
+`qsearch` searches captures until the position is quiet, and all evasions when in check.
+
+Move ordering: TT move, good captures (by victim and capture history), queen promotions, two killers, then quiets by butterfly history plus 1-ply and 2-ply continuation history. Bad captures go last.
+
+Search constants live in the `TUNE` table. Each one is also a UCI option so SPSA can tune it.
+
+## Evaluation
+
+A tapered score: midgame and endgame values blended by phase. Every weight is in the `PARAMS` array, indexed by the `P_*` enum, so the tuner can fit them all.
+
+Terms:
+
+- material and piece-square tables
+- mobility per piece type, counted over safe squares
+- king attack weight by attacker count, with and without queens; pawn shelter
+- passed pawns (free and blocked), king distance to passers, unstoppable passers
+- doubled and isolated pawns, cached in a per-thread pawn hash
+- rooks on open and half-open files, bishop pair
+- threats by pawns, minors and rooks, hanging pieces, king tropism
+- mop-up toward the edge, and the right corner for KBNK
+- tempo
+
+`endgameScale` then scales the result: 0 for material that cannot win (KNK, KNNK), small for drawish material, and half for pure opposite-colored bishops.
+
+## Transposition table
+
+Buckets of four 16-byte entries. Each entry stores the key XOR the data, so a torn write from another thread never reads as a hit. Data holds the move, score, depth, bound, static eval and a 5-bit search generation. Replacement goes to the same position first, otherwise to the shallowest and oldest slot.
+
+## Time
+
+For a sudden death clock, the base time is the remaining time divided by 20, plus 3/4 of the increment. The soft limit then grows or shrinks each iteration with best-move stability, score drops, and the share of nodes spent on the best move. A hard limit stops the search outright.
