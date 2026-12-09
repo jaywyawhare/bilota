@@ -34,7 +34,7 @@
 | Stockfish 3190 | 25.5% | 28% | 3004 |
 | **Overall** | | | **2920 ± 34** |
 
-## Quick start
+## Get it
 
 Each [release](https://github.com/jaywyawhare/bilota/releases) has prebuilt binaries for Linux, macOS (Apple silicon) and Windows. On x86-64, take `x86-64-v3` for CPUs with AVX2 (Intel from 2013, AMD Zen) and `x86-64-v2` for older ones.
 
@@ -48,12 +48,6 @@ make
 ```
 
 Needs clang++ or g++ (set `CXX`) on Linux, macOS, or Windows under MSYS2, x86-64 or ARM. Builds for the CPU it runs on (`-march=native`, or `-mcpu=native` on ARM). `make pgo` needs clang and `llvm-profdata`.
-
-```sh
-make          # ./bilota
-make pgo      # profile-guided build, faster, same search
-make test     # perft and UCI checks
-```
 
 ## Play against it
 
@@ -83,7 +77,22 @@ Extra commands: `go perft <depth>`, `eval`, `bench`.
 
 The engine also lists about 20 search constants (`Razor`, `RfpMargin`, ...). They exist for tuning; leave them at their defaults for play.
 
-## Command line
+## Docs
+
+- [docs/architecture.md](docs/architecture.md): how the engine works
+- [docs/testing.md](docs/testing.md): correctness checks, SPRT, rating
+- [docs/tuning.md](docs/tuning.md): eval and search tuning
+- [AGENTS.md](AGENTS.md): code rules for contributors and coding agents
+
+## Development
+
+To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+```sh
+make          # ./bilota
+make pgo      # profile-guided build, faster, same search
+make test     # perft and UCI checks
+```
 
 | Command | Does |
 |---|---|
@@ -91,7 +100,7 @@ The engine also lists about 20 search constants (`Razor`, `RfpMargin`, ...). The
 | `./bilota params` | prints the eval parameters |
 | `./bilota trace` | reads `fen|result` lines, prints eval features for the tuner |
 
-## How it is tested
+### How changes are tested
 
 Every search or eval change is kept only after it wins an SPRT match against the previous version. The match log is in [results.md](results.md) and the plan is in [roadmap.md](roadmap.md).
 
@@ -102,14 +111,7 @@ Match and rating scripts need a `tools/` folder, which is not committed:
 - `tools/data/quiet-labeled.v7.epd`: Zurichess quiet-labeled positions, only for eval tuning
 - `stockfish` on your `PATH`, only for rating
 
-## Docs
-
-- [docs/architecture.md](docs/architecture.md): how the engine works
-- [docs/testing.md](docs/testing.md): correctness checks, SPRT, rating
-- [docs/tuning.md](docs/tuning.md): eval and search tuning
-- [AGENTS.md](AGENTS.md): code rules for contributors and coding agents
-
-## Layout
+### Layout
 
 ```
 src/            the engine (see docs/architecture.md)
