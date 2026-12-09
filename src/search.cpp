@@ -533,6 +533,7 @@ struct Searcher {
                         onCutoff(node, pos, move, quiet, tried);
                         break;
                     }
+                    if (depth >= 2 && depth <= 11 && std::abs(score) < MATE_BOUND) depth--;
                 }
             }
         }
