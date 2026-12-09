@@ -13,3 +13,5 @@ Every SPRT run appends a row here (`scripts/compare_versions.sh`). The rows belo
 | 2026-12-09 | S2 to S8 | Steps 2-8 combined: capture history, improving, correction history, razoring, TT buckets, ProbCut, history pruning, malus, eval terms | S1 | 2+0.02 | [0, 10] | 128.23 +/- 28.06 | 252 | H1 was accepted |
 | 2026-12-09 | S9 | Use eval parameters Texel-tuned on Zurichess quiet-labeled | S2 to S8 | 2+0.02 | [0, 10] | 39.03 +/- 18.38 | 742 | H1 was accepted |
 | 2026-12-09 | R1 | Non-pawn and move correction history, threat-aware quiet ordering, keep 3/4 of history | S9 | 2+0.02 | [0, 5] | 26.93 +/- 10.18 | 1784 | H1 was accepted |
+| 2026-12-09 | R2 | Capture history keyed by defended destination, captures ordered by victim value plus history | R1 | 2+0.02 | [0, 5] | -8.39 +/- 6.23 | 4390 | H0 was accepted |
+| 2026-12-09 | R3 | Raise history of the opponent's quiet move when it dropped our eval | R1 | 2+0.02 | [0, 5] | 14.63 +/- 7.36 | 3516 | H1 was accepted |

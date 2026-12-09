@@ -16,6 +16,8 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 | S2 to S8 combined (2+0.02) | +128 Elo, H1 | |
 | S9: eval Texel-tuned on Zurichess quiet-labeled (2+0.02) | +39 Elo, H1 | about 2920 ± 34 (400 games vs SF 19 at 2600 to 3190) |
 | R1: non-pawn and move correction history, threat-aware quiet ordering, 3/4 history aging (2+0.02) | +26.9 Elo, H1 | |
+| R2: capture history by defended destination, victim-value capture order (2+0.02) | -8.4 Elo, H0, dropped | |
+| R3: eval-difference history update (2+0.02) | +14.6 Elo, H1 | |
 
 ## Done
 
@@ -75,8 +77,8 @@ In test order. Each is one SPRT; the first three shared one run to save machine 
 - [x] Keep 75% of history between searches instead of halving: change `halve` to `* 3 / 4`, or put the factor in `TUNE`. Confirm at 20+0.2, the gain may shrink at longer time controls
 - [x] Correction history keyed by each side's non-pawn pieces and by the last two moves. Needs a `nonPawnKey[2]` updated in `make`; `corrected` sums the tables with weights. Likely worth more here, since a hand-written eval errs by piece setup
 - [x] Threat bonus in `quietScore`: reward moving a piece off a square attacked by a cheaper piece, penalise moving onto one. Compute the attacked-by-pawn, by-minor and by-rook bitboards once per node and check nps
-- [ ] Capture history keyed also by whether the destination is attacked, captures scored as history plus 7 times victim value, losing captures ordered after quiets
-- [ ] Eval-difference update: when the opponent's last quiet move dropped our static eval, raise its history. Uses `evalStack`, skip when either side was in check
+- [ ] ~~Capture history keyed also by whether the destination is attacked, captures scored as history plus 7 times victim value~~ (R2: -8.4 Elo, H0, dropped)
+- [x] Eval-difference update: when the opponent's last quiet move dropped our static eval, raise its history. Uses `evalStack`, skip when either side was in check
 - [ ] Continuation history at 4 and 6 plies: extend `continuationAt`, update at about half and 0.4 of the 1-ply bonus
 - [ ] Pawn history `[pawnKey & 8191][piece][to]` as `int16_t` (about 12.6 MB per thread)
 - [ ] Low-ply history for ply < 5, cleared each search

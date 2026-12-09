@@ -86,6 +86,13 @@ static void threatAttacks(const Position &pos, U64 threats[6]) {
     threats[QUEEN] = byRook;
 }
 
+/**
+ * Moves a history entry toward a bonus, saturating at 16384.
+ * @param entry (T&) history entry
+ * @param amount (int) signed bonus
+ */
+template <typename T> static void applyGravity(T &entry, int amount) { entry += amount - entry * std::abs(amount) / 16384; }
+
 constexpr int CORRECTION_SIZE = 1 << 14, CORRECTION_GRAIN = 256, CORRECTION_MAX = CORRECTION_GRAIN * 32;
 
 struct Node { int depth, ply; bool pvNode, improving; };
@@ -103,6 +110,7 @@ struct Searcher {
     int16_t captureHistory[12][64][6];
     int evalStack[MAX_PLY + 2];
     int stackPiece[MAX_PLY + 2], stackSquare[MAX_PLY + 2];
+    Move quietStack[MAX_PLY + 2];
     Move pvTable[MAX_PLY][MAX_PLY];
     int pvLength[MAX_PLY];
     std::atomic<U64> nodes{0};
@@ -113,7 +121,20 @@ struct Searcher {
     int16_t continuationCorrection[12][64][12][64];
 
     void clearHistory() { memset(butterfly, 0, sizeof(butterfly)); memset(continuationHistory, 0, sizeof(continuationHistory)); memset(captureHistory, 0, sizeof(captureHistory)); memset(correction, 0, sizeof(correction)); memset(nonPawnCorrection, 0, sizeof(nonPawnCorrection)); memset(continuationCorrection, 0, sizeof(continuationCorrection)); }
-    void push(const Position &child, int piece, int to, int ply) { transpositionTable.prefetch(child.key); keyHistory[keyCount++] = child.key; stackPiece[ply + 2] = piece; stackSquare[ply + 2] = to; }
+    /**
+     * Records a move made at a ply for repetition, continuation history and the eval-difference update.
+     * @param child (const Position&) position after the move
+     * @param pos (const Position&) position before the move
+     * @param move (Move) the move, 0 for a null move
+     * @param ply (int) ply the move was made at
+     */
+    void push(const Position &child, const Position &pos, Move move, int ply) {
+        transpositionTable.prefetch(child.key);
+        keyHistory[keyCount++] = child.key;
+        stackPiece[ply + 2] = move ? pos.board[moveFrom(move)] : EMPTY;
+        stackSquare[ply + 2] = moveTo(move);
+        quietStack[ply + 2] = move && pos.captured(move) < 0 && !movePromo(move) ? move : 0;
+    }
     int16_t (*continuationAt(int index))[64] { return stackPiece[index] == EMPTY ? nullptr : continuationHistory[stackPiece[index]][stackSquare[index]]; }
     /**
      * History score of a quiet move: butterfly plus one- and two-ply continuation history.
@@ -172,8 +193,7 @@ struct Searcher {
      * @param amount (int) signed bonus
      */
     void updateCapture(const Position &pos, Move move, int amount) {
-        int16_t &entry = captureHistory[pos.board[moveFrom(move)]][moveTo(move)][pos.captured(move)];
-        entry += amount - entry * std::abs(amount) / 16384;
+        applyGravity(captureHistory[pos.board[moveFrom(move)]][moveTo(move)][pos.captured(move)], amount);
     }
     /**
      * Applies a bonus or malus to every history table a quiet move feeds.
@@ -183,11 +203,10 @@ struct Searcher {
      * @param amount (int) signed bonus
      */
     void updateQuiet(const Position &pos, Move move, int ply, int amount) {
-        auto applyGravity = [amount](auto &entry) { entry += amount - entry * std::abs(amount) / 16384; };
         int piece = pos.board[moveFrom(move)], to = moveTo(move);
-        applyGravity(butterfly[pos.side][moveFrom(move)][to]);
-        if (auto table = continuationAt(ply + 1)) applyGravity(table[piece][to]);
-        if (auto table = continuationAt(ply)) applyGravity(table[piece][to]);
+        applyGravity(butterfly[pos.side][moveFrom(move)][to], amount);
+        if (auto table = continuationAt(ply + 1)) applyGravity(table[piece][to], amount);
+        if (auto table = continuationAt(ply)) applyGravity(table[piece][to], amount);
     }
 
     /**
@@ -319,7 +338,7 @@ struct Searcher {
     int nullMove(const Position &pos, int beta, int depth, int ply, int staticEval) {
         Position child = pos; child.makeNullMove();
         int nullReduction = 3 + depth / 4 + std::min(3, (staticEval - beta) / tuned(T_NULL_MOVE_DIV));
-        push(child, EMPTY, 0, ply);
+        push(child, pos, 0, ply);
         int score = -negamax(child, -beta, -beta + 1, depth - 1 - nullReduction, ply + 1, false);
         keyCount--;
         return score;
@@ -344,7 +363,7 @@ struct Searcher {
             if (!pos.see(move, probCutBeta - staticEval)) continue;
             Position child = pos;
             if (!child.make(move)) continue;
-            push(child, pos.board[moveFrom(move)], moveTo(move), ply);
+            push(child, pos, move, ply);
             int score = -qsearch(child, -probCutBeta, -probCutBeta + 1, ply + 1);
             if (score >= probCutBeta) score = -negamax(child, -probCutBeta, -probCutBeta + 1, depth - 4, ply + 1, true);
             keyCount--;
@@ -424,6 +443,8 @@ struct Searcher {
         int rawEval = inCheck ? -INF : hit && ttEval > -INF ? ttEval : evaluate(pos, pawnTable);
         int staticEval = inCheck ? -INF : corrected(pos, ply, rawEval);
         evalStack[ply] = staticEval;
+        if (Move previous = quietStack[ply + 1]; previous && ply && !inCheck && !excludedMove && evalStack[ply - 1] != -INF)
+            applyGravity(butterfly[pos.side ^ 1][moveFrom(previous)][moveTo(previous)], std::clamp(-(staticEval + evalStack[ply - 1]) * 10, -1500, 1500));
         int prevEval = ply >= 2 ? evalStack[ply - 2] : -INF;
         if (prevEval == -INF && ply >= 4) prevEval = evalStack[ply - 4];
         bool improving = !inCheck && (prevEval == -INF || staticEval > prevEval);
@@ -479,7 +500,7 @@ struct Searcher {
             if (!child.make(move)) continue;
             legal++;
             U64 nodesBefore = nodes.load(std::memory_order_relaxed);
-            push(child, pos.board[moveFrom(move)], moveTo(move), ply);
+            push(child, pos, move, ply);
             int score, newDepth = depth - 1 + extension;
             if (legal == 1) score = -negamax(child, -beta, -alpha, newDepth, ply + 1, true);
             else {
@@ -544,6 +565,7 @@ struct Searcher {
         memset(killers, 0, sizeof(killers));
         memset(excluded, 0, sizeof(excluded));
         stackPiece[0] = stackPiece[1] = EMPTY;
+        quietStack[0] = quietStack[1] = 0;
         memset(rootNodes, 0, sizeof(rootNodes));
         age(butterfly); age(continuationHistory); age(captureHistory);
         Move best = 0, prevBest = 0;
