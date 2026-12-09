@@ -13,7 +13,7 @@ jobs:
     name: checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Conventions
         run: make check
@@ -59,7 +59,7 @@ jobs:
         shell: bash
         run: git config --global core.autocrlf false
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up MSYS2
         if: runner.os == 'Windows'
@@ -74,7 +74,7 @@ jobs:
       - name: Bench
         run: ./bilota-${{ matrix.name }}${{ matrix.exe }} bench
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bilota-${{ matrix.name }}
           path: bilota-${{ matrix.name }}${{ matrix.exe }}
