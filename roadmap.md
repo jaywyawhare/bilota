@@ -1,0 +1,143 @@
+# Roadmap
+
+Where Bilota stands, what is being tested, and what comes next. Update it whenever a change is committed, a match ends, or the plan changes. Match numbers live in `results.md`; this file tracks the plan.
+
+## Strength so far
+
+| Stage | Result | Rating vs Stockfish (10+0.1) |
+|---|---|---|
+| v0 baseline engine | | about 2575 |
+| A: SEE ordering and pruning, qsearch evasions, time fixes | +45.7 Elo, H1 | |
+| B: mobility, king attack and shelter, pawn structure, rook files | +89 Elo, H1 | about 2660 after A and B |
+| C: continuation history, singular extensions, TT static eval | +22.8 Elo, H1 | about 2697 |
+| D: full Texel tune on own games | -192 Elo, H0, reverted | |
+| E: Texel tune of non-PST terms | stopped, untested | |
+| S1: time management by best-move stability, score drop, node share | +24.6 Elo, H1 | |
+| S2 to S8 combined (2+0.02) | +128 Elo, H1 | |
+| S9: eval Texel-tuned on Zurichess quiet-labeled (2+0.02) | +39 Elo, H1 | not yet measured |
+
+## Done
+
+- [x] S1 time management
+- [x] S2 capture history and improving flag
+- [x] Pawn hash cache, bench identical
+- [x] S3 correction history keyed by pawn structure
+- [x] S3 razoring
+- [x] S4 four-entry TT buckets with aging, real hashfull
+- [x] S5 ProbCut
+- [x] S6 history pruning
+- [x] S7 separate malus
+- [x] S8 eval: threats, hanging pieces, passer king distance, unstoppable passers, tropism, mop-up and KBNK, endgame scaling
+- [x] Search constants as UCI tunables, SPSA driver, EPD input for the tuner
+- [x] Testing: adjudication, configurable SPRT bounds, `results.md` logging, UCI tests, fuzz script, `make pgo`
+
+- [x] S9 eval tuned on Zurichess quiet-labeled, 1.43M positions, now the only parameter table
+- [x] Provenance check against Stockfish master and SF 11: rewrote SEE (swap list, 47M-case differential test), magic init and option parsing in own form, replaced Stockfish bench positions with CPW perft positions; 0.4% exact token overlap left, all generic
+- [x] Split into `src/` modules (bitboard, position, eval, transposition, search, main); eval moved out of `Pos`; `negamax` and the UCI loop broken into smaller functions; bench unchanged
+- [x] Rewamp pass: shared `addTerm`, `push`, `halve`, `squareColor`, one castling path, perft on `legalMoves`, scripts through `lib.sh`; bench unchanged
+- [x] Renamed cryptic identifiers (`Pos` to `Position`, `P` to `PARAMS`, `tv` to `tuned`, short locals to whole words); bench and trace unchanged
+- [x] Renamed files and the remaining short names (`tt` to `transposition`, `spsa.py` to `tune_search.py`, `tune.py` to `tune_eval.py`, `m` to `move`, `c` to `color`); bench, trace and tuner output unchanged
+- [x] Published to GitHub `main`
+
+## In progress
+
+- [ ] Nothing running
+
+## Next
+
+- [ ] Short rating against limited Stockfish
+- [ ] Re-run loss analysis on the new games
+- [ ] Measure the PGO speedup on an idle machine
+- [ ] Full `scripts/fuzz.sh` run (60-game run passed)
+
+## Later, when there is machine time
+
+- [ ] Long time control confirmation at 20+0.2
+- [ ] SPSA tuning of search constants, then SPRT the result
+- [ ] Per-change SPRTs for S2 to S8 to see what each one adds
+- [ ] Larger tuning data (lichess-big3-resolved) and re-tune
+
+## Backlog
+
+Rough priority within each group, highest first. Every search or eval item needs an SPRT before it stays.
+
+### Search
+
+- [ ] Double and negative singular extensions (extend twice when far below the singular beta, reduce the TT move when the multicut fails)
+- [ ] LMR tweaks: reduce more on cut nodes, less for moves that give check or escape a threat, reduce captures with bad capture history
+- [ ] Correction history keyed by non-pawn material per side and by the previous two moves (Berserk, Weiss: +3 to +7 each at LTC); likely worth more with a hand-written eval
+- [ ] Threat-aware quiet ordering: bonus for moving a piece off a square attacked by a lesser piece, malus for moving onto one (Stockfish +2 to +4, Koivisto +4)
+- [ ] Attacked-destination bit in capture history, captures scored as history plus 7 times victim value, bad captures after quiets (Berserk, Ethereal: +2 to +3)
+- [ ] Keep 75% of history between moves instead of halving (one line; Caissa +4 at STC)
+- [ ] Continuation history at 4 and 6 plies
+- [ ] Pawn history keyed by pawn hash (Stockfish, Obsidian: +2 to +3)
+- [ ] Low-ply history for the first few plies (Stockfish +3 at LTC)
+- [ ] Counter-move table (low priority, continuation history mostly covers it)
+- [ ] Null move verification search at high depth, to guard zugzwang endgames
+- [ ] Futility and SEE margins scaled by history, quiet move futility in qsearch
+- [ ] Internal iterative reduction on PV nodes as well as cut nodes
+- [ ] Check extension limits and recapture extension test
+- [ ] Mate distance pruning in qsearch, TT cutoffs on PV nodes at higher depth
+
+### Time management
+
+- [ ] Tune the stability, score-drop and node-share factors with SPSA
+- [ ] Spend less on forced replies (only one legal move or one clearly best)
+- [ ] Use the increment better in sudden death and handle `movestogo` with tests
+- [ ] Pondering (`go ponder`, `ponderhit`)
+
+### Evaluation
+
+- [ ] Knight outposts, bishop long diagonals, bad bishop behind own pawns
+- [ ] Rook on seventh, connected rooks, queen and rook battery
+- [ ] Pawn storms against the enemy king, king safety by safe checks
+- [ ] Space term for closed middlegames
+- [ ] Candidate and connected passed pawns, backward pawns, pawn islands
+- [ ] More endgame knowledge: KPK bitbase, rook endgame scale (wrong rook pawn, Philidor), KQKP
+- [ ] Model the endgame scale in the tuner instead of ignoring it
+
+### Endgame tablebases
+
+- [ ] Syzygy probing (WDL in search, DTZ at root) through Fathom, with `SyzygyPath` option; needs the dependency rule in AGENTS.md lifted first
+
+### UCI and features
+
+- [ ] MultiPV
+- [ ] Chess960 (castling as king takes rook, `UCI_Chess960`)
+- [ ] `UCI_LimitStrength` and `UCI_Elo` for weaker play
+- [ ] `go nodes`, `go mate`, `searchmoves`
+- [ ] Clear Hash button, `bench` with depth argument
+
+### Speed
+
+- [ ] Legal move generation with pin masks instead of make-then-test
+- [ ] Staged move generation (TT move, captures, killers, quiets) so cutoffs skip generating quiets
+- [ ] Incremental attack maps or lazy eval for qsearch
+- [ ] Prefetch the TT bucket on make
+- [ ] Large pages for the TT, NUMA-aware threads
+- [ ] Measure Lazy SMP scaling at 2, 4, 8 threads and fix whatever stops it scaling
+
+### Testing and infrastructure
+
+- [ ] Self-hosted test queue (OpenBench or a script) so several changes run unattended
+- [ ] Non-regression SPRT bounds [-3, 1] for simplifications
+- [ ] Regular rating against a fixed engine pool, not only Stockfish limited
+- [ ] Track bench and nps per commit in `results.md`
+- [ ] Data generation pipeline: self-play with search-score labels, for tuning and for NNUE later
+- [ ] Sanitizer and debug builds (`-fsanitize=address,undefined`) in `make test`
+- [ ] Continuous integration: build, `make check`, `make test` on every push
+
+### Code health
+
+- [ ] Reduce `Searcher` size so each thread allocates less
+- [ ] Unit tests for SEE, repetition, fifty-move and TT packing
+
+### Release
+
+- [ ] Version number and changelog
+- [ ] Builds for x86-64 (popcnt, bmi2, avx2) and Apple silicon
+- [ ] Submit to CCRL or a public rating list
+
+## Not planned
+
+- NNUE, until asked for. It is the largest single gain left (often 100 to 300 Elo) and needs the data pipeline above first.
