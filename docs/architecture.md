@@ -1,4 +1,6 @@
-# Engine
+# Architecture
+
+Bilota reads UCI commands, searches the position with a multithreaded principal variation search, and scores leaves with a tapered hand-written evaluation. The code is six modules with one job each, listed below; the sections after the table walk through the board, search, evaluation, transposition table and time management in that order.
 
 | File | Holds |
 |---|---|

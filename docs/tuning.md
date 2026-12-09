@@ -2,7 +2,7 @@
 
 ## Eval (Texel)
 
-Fits the `P` weights so that `sigmoid(eval)` predicts game results.
+Fits the `PARAMS` weights so that `sigmoid(eval)` predicts game results.
 
 ```sh
 python3 scripts/tune_eval.py --freeze pst,danger tools/data/quiet-labeled.v7.epd out.txt
