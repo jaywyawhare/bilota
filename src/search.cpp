@@ -449,7 +449,14 @@ struct Searcher {
         int ttScore = 0, ttDepth = 0, ttFlag = BOUND_NONE, ttEval = -INF;
         bool hit = !excludedMove && transpositionTable.probe(pos.key, ttMove, ttScore, ttDepth, ttFlag, ttEval);
         if (hit) ttScore = fromTT(ttScore, ply);
-        if (hit && !pvNode && ttDepth >= depth && ttCuts(ttFlag, ttScore, alpha, beta)) return ttScore;
+        if (hit && !pvNode && ttDepth >= depth && ttCuts(ttFlag, ttScore, alpha, beta)) {
+            if (ttMove && pos.captured(ttMove) < 0 && !movePromo(ttMove) && ttFlag != BOUND_EXACT) {
+                int amount = std::min(depth * depth * tuned(T_BONUS), tuned(T_BONUS_MAX));
+                if (ttFlag == BOUND_LOWER && killers[ply][0] != ttMove) { killers[ply][1] = killers[ply][0]; killers[ply][0] = ttMove; }
+                updateQuiet(pos, ttMove, ply, ttFlag == BOUND_LOWER ? amount : -amount);
+            }
+            return ttScore;
+        }
 
         int rawEval = inCheck ? -INF : hit && ttEval > -INF ? ttEval : evaluate(pos, pawnTable);
         int staticEval = inCheck ? -INF : corrected(pos, ply, rawEval);
