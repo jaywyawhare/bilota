@@ -63,3 +63,7 @@ roadmap.md      done, in progress, next
 ## Credits
 
 Starting piece-square tables from PeSTO by Ronald Friederich. Eval tuned on the Zurichess quiet-labeled positions. Matches run with fastchess. Perft and bench positions from the Chess Programming Wiki.
+
+## License
+
+Non-commercial, see [LICENSE.md](LICENSE.md).
