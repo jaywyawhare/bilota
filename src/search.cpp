@@ -414,7 +414,7 @@ struct Searcher {
         int malus = std::min(depth * depth * tuned(T_MALUS) + tuned(T_MALUS_LINEAR) * depth, tuned(T_MALUS_MAX));
         if (quiet) {
             if (killers[ply][0] != move) { killers[ply][1] = killers[ply][0]; killers[ply][0] = move; }
-            for (int j = 0; j < tried.quietCount; j++) updateQuiet(pos, tried.quiets[j], ply, tried.quiets[j] == move ? bonus : -malus);
+            for (int j = 0; j < tried.quietCount; j++) updateQuiet(pos, tried.quiets[j], ply, tried.quiets[j] == move ? bonus : -malus * 1024 / (1024 + 45 * j) * 1024 / (1024 + 45 * j));
         }
         for (int j = 0; j < tried.captureCount; j++) updateCapture(pos, tried.captures[j], tried.captures[j] == move ? bonus : -malus);
     }

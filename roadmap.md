@@ -21,6 +21,7 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 | R4, R5: deeper continuation plies, pawn and low-ply history (2+0.02) | +2.1, +0.9 Elo, stopped, dropped | |
 | R6: qsearch results stored in the hash table (2+0.02) | +13.3 Elo, H1 | |
 | R7: minor and major piece correction history (2+0.02) | +13.7 Elo, H1 | |
+| R8: shallower search after alpha is raised, more reduction after child cutoffs and noisy hash moves, decaying quiet malus (2+0.02) | +12.7 Elo, H1 | |
 
 ## Done
 

@@ -19,3 +19,13 @@ Every SPRT run appends a row here (`scripts/compare_versions.sh`). The rows belo
 | 2026-12-09 | R5 | Pawn and low-ply history | R3 | 2+0.02 | [0, 5] | 0.92 +/- 5.33 | 6010 | stopped, no clear gain |
 | 2026-12-09 | R6 | Store qsearch results in the hash table | R3 | 2+0.02 | [0, 5] | 13.33 +/- 6.74 | 3572 | H1 was accepted |
 | 2026-12-09 | R7 | Add correction history for minor and major piece placement | R3 | 2+0.02 | [0, 5] | 13.65 +/- 6.92 | 3616 | H1 was accepted |
+| 2026-12-09 | contgrav | Damp continuation history by the sum of its entries | R3 | 2+0.02 | [0, 5] | -3.04 +/- 8.11 | 2512 | stopped, no gain |
+| 2026-12-09 | alpharaise | Search the remaining moves shallower after alpha is raised | R3 | 2+0.02 | [0, 5] | 6.46 +/- 5.86 | 5004 | stopped, likely positive |
+| 2026-12-09 | capsplit | Let capture history shift the good capture threshold | R3 | 2+0.02 | [0, 5] | -3.61 +/- 7.96 | 2500 | stopped, no gain |
+| 2026-12-09 | threatrfp | Drop the improving credit in reverse futility when a piece hangs | R3 | 2+0.02 | [0, 5] | 1.47 +/- 8.36 | 2598 | stopped, no clear gain |
+| 2026-12-09 | qsfut | Prune captures in qsearch that cannot lift the score past alpha | R3 | 2+0.02 | [0, 5] | 1.78 +/- 6.27 | 4298 | stopped, no clear gain |
+| 2026-12-09 | qscap | Search at most two captures per qsearch node | R3 | 2+0.02 | [0, 5] | 1.57 +/- 7.45 | 3098 | stopped, no clear gain |
+| 2026-12-09 | cutcount | Reduce more when many children already failed high | R3 | 2+0.02 | [0, 5] | 4.77 +/- 5.78 | 5098 | stopped, likely positive |
+| 2026-12-09 | lmrttcap | Reduce more when the hash move is a capture | R3 | 2+0.02 | [0, 5] | 4.10 +/- 5.79 | 5000 | stopped, likely positive |
+| 2026-12-09 | malusdecay | Shrink the quiet malus for moves tried later | R3 | 2+0.02 | [0, 5] | 4.86 +/- 5.80 | 5002 | stopped, likely positive |
+| 2026-12-09 | R8 | alpharaise, cutcount, lmrttcap, malusdecay together | R7 | 2+0.02 | [0, 5] | 12.66 +/- 6.59 | 3872 | H1 was accepted |
