@@ -79,6 +79,8 @@ The engine also lists about 20 search constants (`Razor`, `RfpMargin`, ...). The
 
 ## Docs
 
+Start at [docs/index.md](docs/index.md).
+
 - [docs/architecture.md](docs/architecture.md): how the engine works
 - [docs/testing.md](docs/testing.md): correctness checks, SPRT, rating
 - [docs/tuning.md](docs/tuning.md): eval and search tuning
