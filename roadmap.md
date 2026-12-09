@@ -67,18 +67,25 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 
 Rough priority within each group, highest first. Every search or eval item needs an SPRT before it stays.
 
+### Move ordering and history
+
+In test order. Each is one SPRT at 5+0.05 with [0, 3]; the first three can share one run to save machine time. Gains quoted are from other engines with neural-net evals, so treat them as a rough guide.
+
+- [ ] Keep 75% of history between searches instead of halving: change `halve` to `* 3 / 4`, or put the factor in `TUNE`. Caissa +4 at STC but about +1 at 40+0.4, so confirm at 20+0.2
+- [ ] Correction history keyed by each side's non-pawn pieces and by the last two moves (Berserk, Weiss: +3 to +7 each at LTC). Needs a `nonPawnKey[2]` updated in `make`; `corrected` sums the tables with weights. Likely worth more here, since a hand-written eval errs by piece setup
+- [ ] Threat bonus in `quietScore`: reward moving a piece off a square attacked by a cheaper piece, penalise moving onto one (Stockfish +2 to +4, Koivisto +4). Compute the attacked-by-pawn, by-minor and by-rook bitboards once per node and check nps
+- [ ] Capture history keyed also by whether the destination is attacked, captures scored as history plus 7 times victim value, losing captures ordered after quiets (Berserk, Ethereal: +2 to +3)
+- [ ] Eval-difference update: when the opponent's last quiet move dropped our static eval, raise its history (Obsidian +4, inconclusive). Uses `evalStack`, skip when either side was in check
+- [ ] Continuation history at 4 and 6 plies: extend `continuationAt`, update at about half and 0.4 of the 1-ply bonus
+- [ ] Pawn history `[pawnKey & 8191][piece][to]` as `int16_t` (Stockfish, Obsidian: +2 to +3; about 12.6 MB per thread)
+- [ ] Low-ply history for ply < 5, cleared each search (Stockfish +3 at LTC)
+- [ ] History bonus and malus constants into `TUNE` for SPSA
+- [ ] Counter-move table, only after the rest; 1-ply continuation history already covers most of it
+
 ### Search
 
 - [ ] Double and negative singular extensions (extend twice when far below the singular beta, reduce the TT move when the multicut fails)
 - [ ] LMR tweaks: reduce more on cut nodes, less for moves that give check or escape a threat, reduce captures with bad capture history
-- [ ] Correction history keyed by non-pawn material per side and by the previous two moves (Berserk, Weiss: +3 to +7 each at LTC); likely worth more with a hand-written eval
-- [ ] Threat-aware quiet ordering: bonus for moving a piece off a square attacked by a lesser piece, malus for moving onto one (Stockfish +2 to +4, Koivisto +4)
-- [ ] Attacked-destination bit in capture history, captures scored as history plus 7 times victim value, bad captures after quiets (Berserk, Ethereal: +2 to +3)
-- [ ] Keep 75% of history between moves instead of halving (one line; Caissa +4 at STC)
-- [ ] Continuation history at 4 and 6 plies
-- [ ] Pawn history keyed by pawn hash (Stockfish, Obsidian: +2 to +3)
-- [ ] Low-ply history for the first few plies (Stockfish +3 at LTC)
-- [ ] Counter-move table (low priority, continuation history mostly covers it)
 - [ ] Null move verification search at high depth, to guard zugzwang endgames
 - [ ] Futility and SEE margins scaled by history, quiet move futility in qsearch
 - [ ] Internal iterative reduction on PV nodes as well as cut nodes
