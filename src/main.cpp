@@ -37,7 +37,7 @@ static void setPosition(std::istringstream &args) {
     if (token == "moves")
         while (args >> token) {
             Move move = parseMove(game.pos, token);
-            if (!move) break;
+            if (!move) { std::cout << "info string illegal move " << token << ", ignoring the rest" << std::endl; break; }
             game.pos.make(move);
             game.history.push_back(game.pos.key);
         }
@@ -50,14 +50,19 @@ static void setPosition(std::istringstream &args) {
 static void setOption(std::istringstream &args) {
     std::string rest;
     std::getline(args, rest);
-    size_t from = rest.find("name ") + 5, at = rest.find(" value ");
-    std::string name = rest.substr(from, at - from), value = at == std::string::npos ? "" : rest.substr(at + 7);
-    if (name == "Hash") transpositionTable.resize(std::stoul(value));
-    else if (name == "Threads") numThreads = std::max(1, std::stoi(value));
-    else if (name == "Move Overhead") moveOverhead = std::max(0, std::stoi(value));
-    else
+    size_t from = rest.find("name "), at = rest.find(" value ");
+    std::string name = from == std::string::npos ? "" : rest.substr(from + 5, at - from - 5), value = at == std::string::npos ? "" : rest.substr(at + 7);
+    int number;
+    try { number = std::stoi(value); }
+    catch (const std::exception &) { std::cout << "info string bad value '" << value << "' for option " << name << std::endl; return; }
+    if (name == "Hash") transpositionTable.resize(std::clamp(number, 1, 65536));
+    else if (name == "Threads") numThreads = std::clamp(number, 1, 256);
+    else if (name == "Move Overhead") moveOverhead = std::clamp(number, 0, 5000);
+    else {
         for (auto &tunable : TUNE)
-            if (name == tunable.name) { tunable.value = std::clamp(std::stoi(value), tunable.min, tunable.max); initReductions(); }
+            if (name == tunable.name) { tunable.value = std::clamp(number, tunable.min, tunable.max); initReductions(); return; }
+        std::cout << "info string unknown option " << name << std::endl;
+    }
 }
 
 /**

@@ -26,4 +26,7 @@ expect "stalemate has no move" $'position fen 7k/5Q2/6K1/8/8/8/8/8 b - - 0 1\ngo
 expect "fifty-move rule" $'position fen 8/8/8/4k3/8/8/8/R3K3 w - - 99 120\ngo depth 6' "score cp 0 .*"
 expect "perpetual check" $'position fen 7k/6p1/7p/8/8/rrr5/4QPPP/6K1 w - - 0 1\ngo depth 12' "score cp 0 "
 expect "moves after startpos" $'position startpos moves e2e4 e7e5 g1f3 b8c6\ngo depth 5' "^bestmove [a-h][1-8][a-h][1-8]"
+expect "illegal move reported" $'position startpos moves e2e4 e2e4' "^info string illegal move e2e4"
+expect "bad option value reported" $'setoption name Hash value big' "^info string bad value"
+expect "unknown option reported" $'setoption name Ponder value 1' "^info string unknown option Ponder"
 exit $fail
