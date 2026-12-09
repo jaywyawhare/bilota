@@ -523,9 +523,9 @@ struct Searcher {
             int score, newDepth = depth - 1 + extension;
             if (legal == 1) score = -negamax(child, -beta, -alpha, newDepth, ply + 1, true);
             else {
-                int reduction = depth >= 3 && quiet && !inCheck ? std::clamp(lmrReduction(node, child, move, legal, historyScore), 0, newDepth - 1) : 0;
+                int reduction = depth >= 3 && quiet && !inCheck ? std::clamp(lmrReduction(node, child, move, legal, historyScore), -pvNode, newDepth - 1) : 0;
                 score = -negamax(child, -alpha - 1, -alpha, newDepth - reduction, ply + 1, true);
-                if (score > alpha && reduction > 0) score = -negamax(child, -alpha - 1, -alpha, newDepth, ply + 1, true);
+                if (score > alpha && reduction) score = -negamax(child, -alpha - 1, -alpha, newDepth, ply + 1, true);
                 if (score > alpha && score < beta) score = -negamax(child, -beta, -alpha, newDepth, ply + 1, true);
             }
             keyCount--;
