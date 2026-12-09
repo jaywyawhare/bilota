@@ -15,3 +15,6 @@ Every SPRT run appends a row here (`scripts/compare_versions.sh`). The rows belo
 | 2026-12-09 | R1 | Non-pawn and move correction history, threat-aware quiet ordering, keep 3/4 of history | S9 | 2+0.02 | [0, 5] | 26.93 +/- 10.18 | 1784 | H1 was accepted |
 | 2026-12-09 | R2 | Capture history keyed by defended destination, captures ordered by victim value plus history | R1 | 2+0.02 | [0, 5] | -8.39 +/- 6.23 | 4390 | H0 was accepted |
 | 2026-12-09 | R3 | Raise history of the opponent's quiet move when it dropped our eval | R1 | 2+0.02 | [0, 5] | 14.63 +/- 7.36 | 3516 | H1 was accepted |
+| 2026-12-09 | R4 | Continuation history at four and six plies | R3 | 2+0.02 | [0, 5] | 2.10 +/- 4.20 | 10400 | stopped, no clear gain |
+| 2026-12-09 | R5 | Pawn and low-ply history | R3 | 2+0.02 | [0, 5] | 0.92 +/- 5.33 | 6010 | stopped, no clear gain |
+| 2026-12-09 | R6 | Store qsearch results in the hash table | R3 | 2+0.02 | [0, 5] | 13.33 +/- 6.74 | 3572 | H1 was accepted |

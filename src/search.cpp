@@ -301,10 +301,15 @@ struct Searcher {
             if (ttCuts(ttFlag, ttScore, alpha, beta)) return ttScore;
         }
         bool inCheck = pos.inCheck();
-        int standPat = 0, best = -MATE + ply;
+        int standPat = 0, best = -MATE + ply, rawEval = -INF;
+        Move bestMove = 0;
         if (!inCheck) {
-            standPat = best = corrected(pos, ply, hit && ttEval > -INF ? ttEval : evaluate(pos, pawnTable));
-            if (standPat >= beta) return standPat;
+            rawEval = hit && ttEval > -INF ? ttEval : evaluate(pos, pawnTable);
+            standPat = best = corrected(pos, ply, rawEval);
+            if (standPat >= beta) {
+                if (!hit) transpositionTable.store(pos.key, 0, toTT(standPat, ply), rawEval, 0, BOUND_LOWER);
+                return standPat;
+            }
             if (standPat > alpha) alpha = standPat;
         }
         MoveList moves; pos.generate(moves, !inCheck);
@@ -320,9 +325,10 @@ struct Searcher {
             if (stopFlag) return 0;
             if (score > best) {
                 best = score;
-                if (score > alpha) { alpha = score; if (score >= beta) break; }
+                if (score > alpha) { alpha = score; bestMove = move; if (score >= beta) break; }
             }
         }
+        transpositionTable.store(pos.key, bestMove, toTT(best, ply), rawEval, 0, best >= beta ? BOUND_LOWER : BOUND_UPPER);
         return best;
     }
 
