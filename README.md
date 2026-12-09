@@ -34,6 +34,8 @@
 | Stockfish 3190 | 25.5% | 28% | 3004 |
 | **Overall** | | | **2920 ± 34** |
 
+A [sample win](docs/sample-game.pgn) as White against Stockfish 3190, ending in mate on move 57.
+
 ## Get it
 
 Each [release](https://github.com/jaywyawhare/bilota/releases) has prebuilt binaries for Linux, macOS (Apple silicon) and Windows. On x86-64, take `x86-64-v3` for CPUs with AVX2 (Intel from 2013, AMD Zen) and `x86-64-v2` for older ones.
