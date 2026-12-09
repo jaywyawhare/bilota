@@ -76,6 +76,9 @@ template <typename T, size_t N> static void halve(T (&table)[N]) {
 
 constexpr int CORRECTION_SIZE = 1 << 14, CORRECTION_GRAIN = 256, CORRECTION_MAX = CORRECTION_GRAIN * 32;
 
+struct Node { int depth, ply; bool pvNode, improving; };
+struct TriedMoves { Move quiets[256], captures[256]; int quietCount = 0, captureCount = 0; };
+
 struct Searcher {
     int threadId = 0;
     Position root;
@@ -310,44 +313,38 @@ struct Searcher {
     }
     /**
      * Late move reduction for a quiet move before clamping.
+     * @param node (const Node&) the searching node
      * @param child (const Position&) position after the move
      * @param move (Move) the move
-     * @param depth (int) remaining depth
      * @param legal (int) move number
-     * @param ply (int) distance from root
      * @param historyScore (int) the move's history score
-     * @param pvNode (bool) node is on the principal variation
-     * @param improving (bool) static eval rose since two plies ago
      * @return (int) plies to reduce
      */
-    int lmrReduction(const Position &child, Move move, int depth, int legal, int ply, int historyScore, bool pvNode, bool improving) {
-        int reduction = REDUCTIONS[std::min(depth, 63)][std::min(legal, 63)];
-        if (pvNode) reduction--;
-        if (!improving) reduction++;
+    int lmrReduction(const Node &node, const Position &child, Move move, int legal, int historyScore) {
+        int reduction = REDUCTIONS[std::min(node.depth, 63)][std::min(legal, 63)];
+        if (node.pvNode) reduction--;
+        if (!node.improving) reduction++;
         if (child.inCheck()) reduction--;
-        if (move == killers[ply][0] || move == killers[ply][1]) reduction--;
+        if (move == killers[node.ply][0] || move == killers[node.ply][1]) reduction--;
         return reduction - historyScore / tuned(T_LMR_HISTORY);
     }
     /**
      * Rewards the move that caused a beta cutoff and penalizes the moves tried before it.
+     * @param node (const Node&) the searching node
      * @param pos (const Position&) position
      * @param move (Move) cutoff move
      * @param quiet (bool) the cutoff move is quiet
-     * @param quiets (const Move*) quiet moves tried, including move when quiet
-     * @param quietCount (int) number of quiets
-     * @param captures (const Move*) captures tried, including move when a capture
-     * @param captureCount (int) number of captures
-     * @param depth (int) remaining depth
-     * @param ply (int) distance from root
+     * @param tried (const TriedMoves&) moves tried so far, including move
      */
-    void onCutoff(const Position &pos, Move move, bool quiet, const Move *quiets, int quietCount, const Move *captures, int captureCount, int depth, int ply) {
+    void onCutoff(const Node &node, const Position &pos, Move move, bool quiet, const TriedMoves &tried) {
+        int depth = node.depth, ply = node.ply;
         int bonus = std::min(depth * depth * tuned(T_BONUS), tuned(T_BONUS_MAX));
         int malus = std::min(depth * depth * tuned(T_MALUS) + tuned(T_MALUS_LINEAR) * depth, tuned(T_MALUS_MAX));
         if (quiet) {
             if (killers[ply][0] != move) { killers[ply][1] = killers[ply][0]; killers[ply][0] = move; }
-            for (int j = 0; j < quietCount; j++) updateQuiet(pos, quiets[j], ply, quiets[j] == move ? bonus : -malus);
+            for (int j = 0; j < tried.quietCount; j++) updateQuiet(pos, tried.quiets[j], ply, tried.quiets[j] == move ? bonus : -malus);
         }
-        for (int j = 0; j < captureCount; j++) updateCapture(pos, captures[j], captures[j] == move ? bonus : -malus);
+        for (int j = 0; j < tried.captureCount; j++) updateCapture(pos, tried.captures[j], tried.captures[j] == move ? bonus : -malus);
     }
 
     /**
@@ -407,10 +404,11 @@ struct Searcher {
             if (score > -INF) return score;
         }
         if (!ttMove && depth >= 4) depth--;
+        Node node{depth, ply, pvNode, improving};
 
         MoveList moves; pos.generate(moves, false);
         scoreMoves(pos, moves, ttMove, ply);
-        Move quiets[256], captures[256]; int quietCount = 0, captureCount = 0;
+        TriedMoves tried;
         int best = -INF, legal = 0, originalAlpha = alpha;
         Move bestMove = 0;
         for (int i = 0; i < moves.size; i++) {
@@ -420,7 +418,7 @@ struct Searcher {
             int historyScore = quiet ? quietScore(pos, move, ply) : 0;
             if (!pvNode && !inCheck && legal && best > -MATE_BOUND) {
                 if (quiet && depth <= 4 && historyScore < -tuned(T_HISTORY_PRUNE) * depth) continue;
-                if (quiet && depth <= 8 && quietCount >= (tuned(T_LMP_BASE) + depth * depth) / (2 - improving)) continue;
+                if (quiet && depth <= 8 && tried.quietCount >= (tuned(T_LMP_BASE) + depth * depth) / (2 - improving)) continue;
                 if (quiet && depth <= 6 && staticEval + tuned(T_FUTILITY_BASE) + tuned(T_FUTILITY_MARGIN) * depth <= alpha) continue;
                 if (depth <= 8 && !pos.see(move, quiet ? -tuned(T_SEE_QUIET) * depth : -tuned(T_SEE_NOISY) * depth)) continue;
             }
@@ -442,7 +440,7 @@ struct Searcher {
             int score, newDepth = depth - 1 + extension;
             if (legal == 1) score = -negamax(child, -beta, -alpha, newDepth, ply + 1, true);
             else {
-                int reduction = depth >= 3 && quiet && !inCheck ? std::clamp(lmrReduction(child, move, depth, legal, ply, historyScore, pvNode, improving), 0, newDepth - 1) : 0;
+                int reduction = depth >= 3 && quiet && !inCheck ? std::clamp(lmrReduction(node, child, move, legal, historyScore), 0, newDepth - 1) : 0;
                 score = -negamax(child, -alpha - 1, -alpha, newDepth - reduction, ply + 1, true);
                 if (score > alpha && reduction > 0) score = -negamax(child, -alpha - 1, -alpha, newDepth, ply + 1, true);
                 if (score > alpha && score < beta) score = -negamax(child, -beta, -alpha, newDepth, ply + 1, true);
@@ -450,8 +448,8 @@ struct Searcher {
             keyCount--;
             if (!ply) rootNodes[moveFrom(move)][moveTo(move)] += nodes.load(std::memory_order_relaxed) - nodesBefore;
             if (stopFlag) return 0;
-            if (quiet) quiets[quietCount++] = move;
-            else if (pos.captured(move) >= 0) captures[captureCount++] = move;
+            if (quiet) tried.quiets[tried.quietCount++] = move;
+            else if (pos.captured(move) >= 0) tried.captures[tried.captureCount++] = move;
             if (score > best) {
                 best = score;
                 if (score > alpha) {
@@ -460,7 +458,7 @@ struct Searcher {
                     for (int j = ply + 1; j < pvLength[ply + 1]; j++) pvTable[ply][j] = pvTable[ply + 1][j];
                     pvLength[ply] = pvLength[ply + 1];
                     if (score >= beta) {
-                        onCutoff(pos, move, quiet, quiets, quietCount, captures, captureCount, depth, ply);
+                        onCutoff(node, pos, move, quiet, tried);
                         break;
                     }
                 }
