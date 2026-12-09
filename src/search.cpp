@@ -8,8 +8,8 @@
 #include <type_traits>
 #include <vector>
 
-#include "eval.h"
-#include "transposition.h"
+#include "evaluation.h"
+#include "transposition_table.h"
 
 std::atomic<bool> stopFlag{false};
 static Clock::time_point startTime;

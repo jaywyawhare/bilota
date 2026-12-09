@@ -1,6 +1,6 @@
 # Results
 
-Every SPRT run appends a row here (`scripts/sprt.sh`). The rows below come from the development history, so their Commit and Base columns name the stage from `roadmap.md` instead of a commit hash.
+Every SPRT run appends a row here (`scripts/compare_versions.sh`). The rows below come from the development history, so their Commit and Base columns name the stage from `roadmap.md` instead of a commit hash.
 
 | Date | Commit | Change | Base | TC | Bounds | Elo | Games | Result |
 |---|---|---|---|---|---|---|---|---|

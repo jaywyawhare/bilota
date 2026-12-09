@@ -1,4 +1,4 @@
-#include "transposition.h"
+#include "transposition_table.h"
 
 TranspositionTable transpositionTable;
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-source "$(dirname "$0")/lib.sh"
+source "$(dirname "$0")/common.sh"
 TC="${TC:-2+0.02}"
 GAMES="${GAMES:-5000}"
 make -s OUT=bilota-gen

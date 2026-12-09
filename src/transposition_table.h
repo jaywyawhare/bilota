@@ -3,7 +3,7 @@
 #include <atomic>
 #include <memory>
 
-#include "bitboard.h"
+#include "board_tables.h"
 
 enum { BOUND_NONE, BOUND_UPPER, BOUND_LOWER, BOUND_EXACT };
 struct HashEntry { std::atomic<U64> keyXorData, data; };

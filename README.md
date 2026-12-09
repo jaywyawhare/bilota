@@ -45,7 +45,7 @@ Every search or eval change is kept only after it wins an SPRT match against the
 
 ## Docs
 
-- [docs/engine.md](docs/engine.md): how the engine works
+- [docs/architecture.md](docs/architecture.md): how the engine works
 - [docs/testing.md](docs/testing.md): correctness checks, SPRT, rating
 - [docs/tuning.md](docs/tuning.md): eval and search tuning
 - [AGENTS.md](AGENTS.md): rules for contributors and coding agents
@@ -53,7 +53,7 @@ Every search or eval change is kept only after it wins an SPRT match against the
 ## Layout
 
 ```
-src/            the engine (see docs/engine.md)
+src/            the engine (see docs/architecture.md)
 scripts/        testing and tuning tools
 tools/          fastchess, opening book, data (not committed)
 results.md      every match result

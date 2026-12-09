@@ -12,11 +12,11 @@ python3 scripts/tune_eval.py --freeze pst,danger tools/data/quiet-labeled.v7.epd
 - 10% of the games are held out. The run tries three L2 strengths and keeps the one with the lowest holdout error.
 - `--freeze` keeps parameter groups fixed. Groups: `pst`, `mobility0` to `mobility5`, `danger`, `passed`, `scalar`.
 - Mobility tables are re-centered after the fit, so piece values do not drift.
-- The output is a `const Score PARAMS[PARAM_COUNT]` literal. Paste it over the one in `src/eval.cpp`, then run an SPRT.
+- The output is a `const Score PARAMS[PARAM_COUNT]` literal. Paste it over the one in `src/evaluation.cpp`, then run an SPRT.
 
 Needs Python with `chess`, `numpy` and `scipy`.
 
-Data: Zurichess `quiet-labeled.v7.epd` (1.43M positions), or self-play from `./scripts/datagen.sh`. More data tunes better. A full tune on a few thousand self-play games overfit and lost 192 Elo.
+Data: Zurichess `quiet-labeled.v7.epd` (1.43M positions), or self-play from `./scripts/generate_games.sh`. More data tunes better. A full tune on a few thousand self-play games overfit and lost 192 Elo.
 
 ## Search (SPSA)
 

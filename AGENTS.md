@@ -1,23 +1,23 @@
 # AGENTS.md
 
 Guidance for AI coding agents working in this repository. Bilota is a UCI chess
-engine in C++20 under `src/` (layout in `docs/engine.md`). Keep changes small, match the
+engine in C++20 under `src/` (layout in `docs/architecture.md`). Keep changes small, match the
 surrounding code, and prove every strength change with a match.
 
 ## Commands
 
 - Build: `make`. The binary is `./bilota`; `./bilota bench` prints a node count and speed.
 - Fast build: `make pgo` builds a profile-guided `./bilota` from a bench run; the bench node count must match `make`.
-- Correctness: `make test` runs perft on standard positions and `scripts/uci_test.sh` (UCI handshake, options, mate, stalemate, fifty-move and perpetual-check draws). Run it after any change to move generation, `make`, `Position`, or the UCI loop. `./scripts/fuzz.sh` plays fast games, one side with two threads, and fails on crashes or illegal moves.
+- Correctness: `make test` runs perft on standard positions and `scripts/test_uci.sh` (UCI handshake, options, mate, stalemate, fifty-move and perpetual-check draws). Run it after any change to move generation, `make`, `Position`, or the UCI loop. `./scripts/stress_test.sh` plays fast games, one side with two threads, and fails on crashes or illegal moves.
 - Conventions: `make check` fails on em dashes, `//` or `/* */` comments, and `#` comments in scripts. Run it before each commit.
-- Tuning: `./scripts/datagen.sh` plays self-play games into `datagen.pgn`; `python3 scripts/tune_eval.py [--freeze pst,danger] datagen.pgn tune_params.txt` fits the eval parameters (needs python `chess`, `numpy`, `scipy`). Its output is a `const Score PARAMS[PARAM_COUNT]` literal that replaces the one in `src/eval.cpp`. `./bilota params` and `./bilota trace` are the engine side of it. Labeled EPD (such as Zurichess `quiet-labeled.v7.epd` in `tools/data/`) works in place of PGN.
-- Search tuning: search constants live in the `TUNE` table and are UCI spin options; `python3 scripts/tune_search.py [iterations] [tc]` tunes them with SPSA, resuming from `spsa_state.json`. Copy the final values into `TUNE` and prove them with `sprt.sh`.
-- Strength: `./scripts/sprt.sh [ref]` plays the working tree against the `baseline` tag (or `ref`) until SPRT decides, writes `sprt-<commit>.log`, and appends a row to `results.md`. `TC`, `ELO0` and `ELO1` override the 5+0.05 time control and [0, 3] bounds; confirm big changes at `TC=20+0.2`. `./scripts/rate.sh` estimates Elo against limited Stockfish; `ENGINE=path` rates another binary. Both need `tools/` (fastchess and the opening book), which is not committed.
+- Tuning: `./scripts/generate_games.sh` plays self-play games into `datagen.pgn`; `python3 scripts/tune_eval.py [--freeze pst,danger] datagen.pgn tune_params.txt` fits the eval parameters (needs python `chess`, `numpy`, `scipy`). Its output is a `const Score PARAMS[PARAM_COUNT]` literal that replaces the one in `src/evaluation.cpp`. `./bilota params` and `./bilota trace` are the engine side of it. Labeled EPD (such as Zurichess `quiet-labeled.v7.epd` in `tools/data/`) works in place of PGN.
+- Search tuning: search constants live in the `TUNE` table and are UCI spin options; `python3 scripts/tune_search.py [iterations] [tc]` tunes them with SPSA, resuming from `spsa_state.json`. Copy the final values into `TUNE` and prove them with `compare_versions.sh`.
+- Strength: `./scripts/compare_versions.sh [ref]` plays the working tree against the `baseline` tag (or `ref`) until SPRT decides, writes `sprt-<commit>.log`, and appends a row to `results.md`. `TC`, `ELO0` and `ELO1` override the 5+0.05 time control and [0, 3] bounds; confirm big changes at `TC=20+0.2`. `./scripts/rate_vs_stockfish.sh` estimates Elo against limited Stockfish; `ENGINE=path` rates another binary. Both need `tools/` (fastchess and the opening book), which is not committed.
 
 ## Testing a change
 
 - A change that should not alter search (refactor, speedup) must keep the `./bilota bench` node count identical. State the count before and after.
-- A change that alters search or eval is kept only when `sprt.sh` ends with H1 accepted. Then commit it and move the tag: `git tag -f baseline`.
+- A change that alters search or eval is kept only when `compare_versions.sh` ends with H1 accepted. Then commit it and move the tag: `git tag -f baseline`.
 - Never tune or judge strength from a handful of games or a single position.
 
 ## Conventions
@@ -26,12 +26,12 @@ surrounding code, and prove every strength change with a match.
 - Do not write any other comment: no narration, banners, TODOs, or commented-out code. If code needs a comment, rename or extract instead.
 - Do not use em dashes anywhere, in code or prose.
 - Name things for what they hold: whole words (`moves`, `ttDepth`, `kingSquare`), not two-letter abbreviations; loop indices and `us`/`them` are fine. Constants and tables are `UPPER_CASE`, types `PascalCase`, everything else `camelCase`.
-- Reuse before adding. `legalMoves`, `pieceAttacks`, `Position::captured`, `Position::attackersTo`, `Position::see`, `Searcher::quietScore`, `Searcher::updateQuiet`, `Searcher::updateCapture`, `Searcher::push`, `Searcher::onCutoff`, `pawnInfo`, `Position::nonPawnMaterial`, `evaluate`, `addTerm`, `distance`, `squareColor`, `halve`, `msSince`, `setLimits`, `totalNodes`, `Game::set`, and `run_fastchess` in `scripts/lib.sh` already exist; do not write a second version of any of them.
+- Reuse before adding. `legalMoves`, `pieceAttacks`, `Position::captured`, `Position::attackersTo`, `Position::see`, `Searcher::quietScore`, `Searcher::updateQuiet`, `Searcher::updateCapture`, `Searcher::push`, `Searcher::onCutoff`, `pawnInfo`, `Position::nonPawnMaterial`, `evaluate`, `addTerm`, `distance`, `squareColor`, `halve`, `msSince`, `setLimits`, `totalNodes`, `Game::set`, and `run_fastchess` in `scripts/common.sh` already exist; do not write a second version of any of them.
 - A header declares only what other files use; keep the rest `static` in its `.cpp`. Hot helpers stay `inline` in headers, and `-flto` inlines across files.
 - `Position::attacked` stays separate from `Position::attackersTo` on purpose: it short-circuits on the hot legality path.
 - Search margins and reductions live only in the `TUNE` table, read with `tuned(T_*)`; add new ones there so SPSA sees them.
 - Eval weights live only in the `PARAMS` array, indexed by the `P_*` enum and accumulated with `addTerm`; give a new term a starting value in `PARAMS` so the tuner sees it.
-- Scripts, including `tune_search.py`, go through `scripts/lib.sh` for the repo root, concurrency, the shared fastchess arguments, and the `ADJUDICATE` draw and resign rules.
+- Scripts, including `tune_search.py`, go through `scripts/common.sh` for the repo root, concurrency, the shared fastchess arguments, and the `ADJUDICATE` draw and resign rules.
 - Edit a script that a running match may still read by writing a new file and renaming it over the old one.
 
 ## Roadmap

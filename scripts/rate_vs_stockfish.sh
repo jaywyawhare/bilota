@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-source "$(dirname "$0")/lib.sh"
+source "$(dirname "$0")/common.sh"
 TC="${TC:-10+0.1}"
 ROUNDS="${ROUNDS:-50}"
 ENGINE="${ENGINE:-./bilota}"

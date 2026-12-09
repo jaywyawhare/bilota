@@ -2,10 +2,10 @@
 
 | File | Holds |
 |---|---|
-| `src/bitboard.*` | types, move encoding, attack tables, magics, Zobrist keys |
+| `src/board_tables.*` | types, move encoding, attack tables, magics, Zobrist keys |
 | `src/position.*` | `Position`, make, move generation, SEE, `Game`, perft |
-| `src/eval.*` | eval parameters `P`, `evaluate`, pawn hash entries |
-| `src/transposition.*` | transposition table |
+| `src/evaluation.*` | eval parameters `PARAMS`, `evaluate`, pawn hash entries |
+| `src/transposition_table.*` | transposition table |
 | `src/search.*` | time limits, tunables, `Searcher`, Lazy SMP |
 | `src/main.cpp` | UCI loop, bench, trace, params |
 

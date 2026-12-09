@@ -1,4 +1,4 @@
-#include "bitboard.h"
+#include "board_tables.h"
 
 U64 KNIGHT_ATTACKS[64], KING_ATTACKS[64], PAWN_ATTACKS[2][64];
 Magic ROOK_MAGICS[64], BISHOP_MAGICS[64];

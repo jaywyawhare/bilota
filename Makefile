@@ -21,8 +21,8 @@ check:
 	@! grep -nE '^\s*#($$|[^!])' scripts/*.sh scripts/*.py
 
 test: $(OUT)
-	@./scripts/perft.sh ./$(OUT)
-	@./scripts/uci_test.sh ./$(OUT)
+	@./scripts/test_move_generation.sh ./$(OUT)
+	@./scripts/test_uci.sh ./$(OUT)
 
 clean:
 	rm -f bilota bilota-*

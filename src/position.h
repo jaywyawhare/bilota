@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "bitboard.h"
+#include "board_tables.h"
 
 inline constexpr int PHASE_WEIGHT[6] = {0, 1, 1, 2, 4, 0};
 inline constexpr int SEE_VALUE[6] = {100, 320, 330, 500, 900, 20000};

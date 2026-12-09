@@ -34,9 +34,10 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 - [x] S9 eval tuned on Zurichess quiet-labeled, 1.43M positions, now the only parameter table
 - [x] Provenance check against Stockfish master and SF 11: rewrote SEE (swap list, 47M-case differential test), magic init and option parsing in own form, replaced Stockfish bench positions with CPW perft positions; 0.4% exact token overlap left, all generic
 - [x] Split into `src/` modules (bitboard, position, eval, transposition, search, main); eval moved out of `Pos`; `negamax` and the UCI loop broken into smaller functions; bench unchanged
-- [x] Rewamp pass: shared `addTerm`, `push`, `halve`, `squareColor`, one castling path, perft on `legalMoves`, scripts through `lib.sh`; bench unchanged
+- [x] Rewamp pass: shared `addTerm`, `push`, `halve`, `squareColor`, one castling path, perft on `legalMoves`, scripts through `common.sh`; bench unchanged
 - [x] Renamed cryptic identifiers (`Pos` to `Position`, `P` to `PARAMS`, `tv` to `tuned`, short locals to whole words); bench and trace unchanged
 - [x] Renamed files and the remaining short names (`tt` to `transposition`, `spsa.py` to `tune_search.py`, `tune.py` to `tune_eval.py`, `m` to `move`, `c` to `color`); bench, trace and tuner output unchanged
+- [x] Descriptive file names: `board_tables`, `evaluation`, `transposition_table`, `docs/architecture.md`, and scripts named for what they do (`compare_versions.sh`, `rate_vs_stockfish.sh`, `stress_test.sh`, `test_move_generation.sh`, `test_uci.sh`, `generate_games.sh`, `common.sh`); `stress_test.sh` no longer fails when no game crashes
 - [x] Published to GitHub `main`
 
 ## In progress
@@ -48,7 +49,7 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 - [ ] Short rating against limited Stockfish
 - [ ] Re-run loss analysis on the new games
 - [ ] Measure the PGO speedup on an idle machine
-- [ ] Full `scripts/fuzz.sh` run (60-game run passed)
+- [ ] Full `scripts/stress_test.sh` run (60-game run passed)
 
 ## Later, when there is machine time
 

@@ -4,9 +4,9 @@
 #include <thread>
 #include <vector>
 
-#include "eval.h"
+#include "evaluation.h"
 #include "search.h"
-#include "transposition.h"
+#include "transposition_table.h"
 
 Game game;
 

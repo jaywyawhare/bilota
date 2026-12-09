@@ -23,7 +23,7 @@ def tunables():
 
 def play(plus, minus, pairs, tc):
     """
-    Plays game pairs between two parameter sets through run_fastchess in scripts/lib.sh.
+    Plays game pairs between two parameter sets through run_fastchess in scripts/common.sh.
     @param plus (dict) option values of the first engine
     @param minus (dict) option values of the second engine
     @param pairs (int) game pairs, each opening played with both colors
@@ -33,7 +33,7 @@ def play(plus, minus, pairs, tc):
     option_args = lambda values: [f"option.{name}={round(value)}" for name, value in values.items()]
     args = ["-engine", f"cmd={ENGINE}", "name=plus", *option_args(plus), "-engine", f"cmd={ENGINE}", "name=minus", *option_args(minus),
             "-rounds", str(pairs), "-repeat"]
-    script = 'source scripts/lib.sh && run_fastchess "$@" "${ADJUDICATE[@]}"'
+    script = 'source scripts/common.sh && run_fastchess "$@" "${ADJUDICATE[@]}"'
     output = subprocess.run(["bash", "-c", script, "scripts/tune_search.py", *args], capture_output=True, text=True,
                             env={**os.environ, "TC": tc}).stdout
     scores = re.findall(r"Wins: (\d+), Losses: (\d+)", output)

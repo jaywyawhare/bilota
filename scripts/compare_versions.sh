@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-source "$(dirname "$0")/lib.sh"
+source "$(dirname "$0")/common.sh"
 BASE_REF="${1:-baseline}"
 TC="${TC:-5+0.05}"
 ELO0="${ELO0:-0}"

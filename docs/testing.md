@@ -4,7 +4,7 @@
 
 ```sh
 make test               # perft on 5 positions, then UCI checks
-./scripts/fuzz.sh       # 400 fast games, one side on 2 threads
+./scripts/stress_test.sh       # 400 fast games, one side on 2 threads
 ```
 
 The UCI checks cover the handshake, options, mate in one, stalemate, the fifty-move rule and perpetual check. Fuzz fails on any crash, disconnect or illegal move.
@@ -18,9 +18,9 @@ The UCI checks cover the handshake, options, mate in one, stalemate, the fifty-m
 Matches need `tools/fastchess/fastchess` and `tools/books/8moves_v3.pgn`.
 
 ```sh
-./scripts/sprt.sh                    # working tree vs the baseline tag
-TC=20+0.2 ./scripts/sprt.sh          # long time control
-ELO0=0 ELO1=10 TC=2+0.02 ./scripts/sprt.sh   # quick screen
+./scripts/compare_versions.sh                    # working tree vs the baseline tag
+TC=20+0.2 ./scripts/compare_versions.sh          # long time control
+ELO0=0 ELO1=10 TC=2+0.02 ./scripts/compare_versions.sh   # quick screen
 ```
 
 The match runs until the SPRT accepts H1 (better) or H0 (not better). It writes `sprt-<commit>.log` and adds a row to `results.md`. Draws and lost positions are adjudicated to save time.
@@ -30,9 +30,9 @@ When H1 is accepted, commit the change and run `git tag -f baseline`. When H0 is
 ## Rating
 
 ```sh
-./scripts/rate.sh                    # gauntlet vs Stockfish at 2000, 2400, 2800
-ROUNDS=200 ./scripts/rate.sh         # tighter error bars
-ENGINE=./other ./scripts/rate.sh     # rate another binary
+./scripts/rate_vs_stockfish.sh                    # gauntlet vs Stockfish at 2000, 2400, 2800
+ROUNDS=200 ./scripts/rate_vs_stockfish.sh         # tighter error bars
+ENGINE=./other ./scripts/rate_vs_stockfish.sh     # rate another binary
 ```
 
 Stockfish runs with `UCI_LimitStrength`, so these are ratings on its Elo scale, not on CCRL.
