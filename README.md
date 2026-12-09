@@ -1,10 +1,16 @@
 # Bilota
 
+[![Release build](https://github.com/jaywyawhare/bilota/actions/workflows/release.yml/badge.svg)](https://github.com/jaywyawhare/bilota/actions/workflows/release.yml)
+
 A UCI chess engine in C++20: bitboards, principal variation search, a hand-written evaluation tuned on 1.4M positions, and multithreaded search. No dependencies beyond the standard library.
 
 **Strength:** about 2700 Elo against strength-limited Stockfish at 10+0.1 when last measured. Versions since then have gained about 190 Elo in self-play and have not been re-rated yet.
 
 ## Quick start
+
+Each [release](https://github.com/jaywyawhare/bilota/releases) has prebuilt binaries for Linux, macOS (Apple silicon) and Windows. On x86-64, take `x86-64-v3` for CPUs with AVX2 (Intel from 2013, AMD Zen) and `x86-64-v2` for older ones.
+
+To build from source:
 
 ```sh
 git clone https://github.com/jaywyawhare/bilota.git
@@ -13,7 +19,7 @@ make
 ./bilota bench
 ```
 
-Needs clang++ or g++ (set `CXX`) on Linux or macOS, x86-64 or ARM. Builds for the CPU it runs on (`-march=native`, or `-mcpu=native` on ARM). `make pgo` needs clang and `llvm-profdata`.
+Needs clang++ or g++ (set `CXX`) on Linux, macOS, or Windows under MSYS2, x86-64 or ARM. Builds for the CPU it runs on (`-march=native`, or `-mcpu=native` on ARM). `make pgo` needs clang and `llvm-profdata`.
 
 ```sh
 make          # ./bilota
