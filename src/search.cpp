@@ -95,7 +95,7 @@ template <typename T> static void applyGravity(T &entry, int amount) { entry += 
 
 constexpr int CORRECTION_SIZE = 1 << 14, CORRECTION_GRAIN = 256, CORRECTION_MAX = CORRECTION_GRAIN * 32;
 
-struct Node { int depth, ply; bool pvNode, improving; };
+struct Node { int depth, ply; bool pvNode, improving, noisyTT; };
 struct TriedMoves { Move quiets[256], captures[256]; int quietCount = 0, captureCount = 0; };
 
 struct Searcher {
@@ -394,6 +394,7 @@ struct Searcher {
         int reduction = REDUCTIONS[std::min(node.depth, 63)][std::min(legal, 63)];
         if (node.pvNode) reduction--;
         if (!node.improving) reduction++;
+        if (node.noisyTT) reduction++;
         if (child.inCheck()) reduction--;
         if (move == killers[node.ply][0] || move == killers[node.ply][1]) reduction--;
         if (cutoffCount[node.ply + 1] > 2) reduction++;
@@ -477,7 +478,7 @@ struct Searcher {
             if (score > -INF) return score;
         }
         if (!ttMove && depth >= 4) depth--;
-        Node node{depth, ply, pvNode, improving};
+        Node node{depth, ply, pvNode, improving, ttMove && (pos.captured(ttMove) >= 0 || movePromo(ttMove))};
 
         MoveList moves; pos.generate(moves, false);
         scoreMoves(pos, moves, ttMove, ply);
