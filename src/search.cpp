@@ -1,6 +1,7 @@
 #include "search.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <cstring>
 #include <iostream>
@@ -241,8 +242,9 @@ struct Searcher {
      * @return (Move) the selected move
      */
     static Move pickNext(MoveList &moves, int i) {
-        int best = i;
-        for (int j = i + 1; j < moves.size; j++) if (moves.score[j] > moves.score[best]) best = j;
+        long long bestKey = LLONG_MIN;
+        for (int j = i; j < moves.size; j++) bestKey = std::max(bestKey, (long long)moves.score[j] * 256 + (255 - j));
+        int best = 255 - (int)(bestKey & 255);
         std::swap(moves.list[i], moves.list[best]); std::swap(moves.score[i], moves.score[best]);
         return moves.list[i];
     }
