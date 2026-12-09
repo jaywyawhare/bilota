@@ -472,7 +472,7 @@ struct Searcher {
                 if (stopFlag) return 0;
                 if (score <= alpha) return score;
             }
-            if (depth <= tuned(T_RFP_DEPTH) && staticEval - tuned(T_RFP_MARGIN) * (depth - improving) >= beta && std::abs(beta) < MATE_BOUND) return staticEval;
+            if (depth <= tuned(T_RFP_DEPTH) && staticEval - tuned(T_RFP_MARGIN) * (depth - improving) >= beta && std::abs(beta) < MATE_BOUND) return (staticEval + beta) / 2;
             if (doNull && depth >= 3 && staticEval >= beta && pos.nonPawnMaterial(pos.side)) {
                 int score = nullMove(pos, beta, depth, ply, staticEval);
                 if (stopFlag) return 0;
