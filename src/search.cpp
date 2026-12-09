@@ -119,6 +119,7 @@ struct Searcher {
     int correction[2][CORRECTION_SIZE];
     int nonPawnCorrection[2][2][CORRECTION_SIZE];
     int pieceCorrection[2][2][CORRECTION_SIZE];
+    int cutoffCount[MAX_PLY + 2];
     int16_t continuationCorrection[12][64][12][64];
 
     void clearHistory() { memset(butterfly, 0, sizeof(butterfly)); memset(continuationHistory, 0, sizeof(continuationHistory)); memset(captureHistory, 0, sizeof(captureHistory)); memset(correction, 0, sizeof(correction)); memset(nonPawnCorrection, 0, sizeof(nonPawnCorrection)); memset(pieceCorrection, 0, sizeof(pieceCorrection)); memset(continuationCorrection, 0, sizeof(continuationCorrection)); }
@@ -395,6 +396,7 @@ struct Searcher {
         if (!node.improving) reduction++;
         if (child.inCheck()) reduction--;
         if (move == killers[node.ply][0] || move == killers[node.ply][1]) reduction--;
+        if (cutoffCount[node.ply + 1] > 2) reduction++;
         return reduction - historyScore / tuned(T_LMR_HISTORY);
     }
     /**
@@ -480,6 +482,7 @@ struct Searcher {
         MoveList moves; pos.generate(moves, false);
         scoreMoves(pos, moves, ttMove, ply);
         TriedMoves tried;
+        cutoffCount[ply + 1] = 0;
         int best = -INF, legal = 0, originalAlpha = alpha;
         Move bestMove = 0;
         for (int i = 0; i < moves.size; i++) {
@@ -530,6 +533,7 @@ struct Searcher {
                     for (int j = ply + 1; j < pvLength[ply + 1]; j++) pvTable[ply][j] = pvTable[ply + 1][j];
                     pvLength[ply] = pvLength[ply + 1];
                     if (score >= beta) {
+                        cutoffCount[ply]++;
                         onCutoff(node, pos, move, quiet, tried);
                         break;
                     }
