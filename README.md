@@ -22,7 +22,17 @@
 - **Built to be tuned.** A Texel tuner for the eval and an SPSA tuner for the search ship with it.
 - **Small enough to read.** About 1,600 lines in six source files.
 
-**Strength:** about 2900 Elo (2920 ± 34) against Stockfish 19 limited to 2600 to 3190 Elo, 400 games at 10+0.1.
+## Strength
+
+400 games at 10+0.1 against Stockfish 19 limited with `UCI_Elo`, 100 games per level:
+
+| Opponent | Bilota score | Draws | Implied Elo |
+|---|---|---|---|
+| Stockfish 2600 | 83.0% | 20% | 2875 |
+| Stockfish 2800 | 61.0% | 38% | 2878 |
+| Stockfish 3000 | 39.0% | 32% | 2922 |
+| Stockfish 3190 | 25.5% | 28% | 3004 |
+| **Overall** | | | **2920 ± 34** |
 
 ## Quick start
 
