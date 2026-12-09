@@ -1,6 +1,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
-CONC="${CONC:-$(( $(sysctl -n hw.ncpu) - 2 ))}"
+CORES=$(nproc 2>/dev/null || sysctl -n hw.ncpu)
+CONC="${CONC:-$(( CORES > 2 ? CORES - 2 : 1 ))}"
 ADJUDICATE=(-draw movenumber=40 movecount=8 score=10 -resign movecount=3 score=1000 twosided=true)
 
 run_fastchess() {

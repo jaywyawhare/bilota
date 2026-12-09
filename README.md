@@ -10,7 +10,7 @@ make pgo      # profile-guided build, faster, same search
 make test     # perft and UCI checks
 ```
 
-Needs clang++ (or set `CXX`). Builds with `-mcpu=native`, so the binary is tuned for the machine that built it.
+Needs clang++ or g++ (set `CXX`) on Linux or macOS, x86-64 or ARM. Builds for the CPU it runs on (`-march=native`, or `-mcpu=native` on ARM). `make pgo` needs clang and `llvm-profdata`.
 
 ## Use
 
