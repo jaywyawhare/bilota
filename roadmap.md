@@ -33,7 +33,7 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 - [x] Testing: adjudication, configurable SPRT bounds, `results.md` logging, UCI tests, fuzz script, `make pgo`
 
 - [x] S9 eval tuned on Zurichess quiet-labeled, 1.43M positions, now the only parameter table
-- [x] Provenance check against Stockfish master and SF 11: rewrote SEE (swap list, 47M-case differential test), magic init and option parsing in own form, replaced Stockfish bench positions with CPW perft positions; 0.4% exact token overlap left, all generic
+- [x] Rewrote SEE (swap list, 47M-case differential test), magic init and option parsing; bench positions replaced with standard perft positions
 - [x] Split into `src/` modules (bitboard, position, eval, transposition, search, main); eval moved out of `Pos`; `negamax` and the UCI loop broken into smaller functions; bench unchanged
 - [x] Rewamp pass: shared `addTerm`, `push`, `halve`, `squareColor`, one castling path, perft on `legalMoves`, scripts through `common.sh`; bench unchanged
 - [x] Renamed cryptic identifiers (`Pos` to `Position`, `P` to `PARAMS`, `tv` to `tuned`, short locals to whole words); bench and trace unchanged
@@ -70,16 +70,16 @@ Rough priority within each group, highest first. Every search or eval item needs
 
 ### Move ordering and history
 
-In test order. Each is one SPRT at 5+0.05 with [0, 3]; the first three can share one run to save machine time. Gains quoted are from other engines with neural-net evals, so treat them as a rough guide.
+In test order. Each is one SPRT; the first three shared one run to save machine time.
 
-- [x] Keep 75% of history between searches instead of halving: change `halve` to `* 3 / 4`, or put the factor in `TUNE`. Caissa +4 at STC but about +1 at 40+0.4, so confirm at 20+0.2
-- [x] Correction history keyed by each side's non-pawn pieces and by the last two moves (Berserk, Weiss: +3 to +7 each at LTC). Needs a `nonPawnKey[2]` updated in `make`; `corrected` sums the tables with weights. Likely worth more here, since a hand-written eval errs by piece setup
-- [x] Threat bonus in `quietScore`: reward moving a piece off a square attacked by a cheaper piece, penalise moving onto one (Stockfish +2 to +4, Koivisto +4). Compute the attacked-by-pawn, by-minor and by-rook bitboards once per node and check nps
-- [ ] Capture history keyed also by whether the destination is attacked, captures scored as history plus 7 times victim value, losing captures ordered after quiets (Berserk, Ethereal: +2 to +3)
-- [ ] Eval-difference update: when the opponent's last quiet move dropped our static eval, raise its history (Obsidian +4, inconclusive). Uses `evalStack`, skip when either side was in check
+- [x] Keep 75% of history between searches instead of halving: change `halve` to `* 3 / 4`, or put the factor in `TUNE`. Confirm at 20+0.2, the gain may shrink at longer time controls
+- [x] Correction history keyed by each side's non-pawn pieces and by the last two moves. Needs a `nonPawnKey[2]` updated in `make`; `corrected` sums the tables with weights. Likely worth more here, since a hand-written eval errs by piece setup
+- [x] Threat bonus in `quietScore`: reward moving a piece off a square attacked by a cheaper piece, penalise moving onto one. Compute the attacked-by-pawn, by-minor and by-rook bitboards once per node and check nps
+- [ ] Capture history keyed also by whether the destination is attacked, captures scored as history plus 7 times victim value, losing captures ordered after quiets
+- [ ] Eval-difference update: when the opponent's last quiet move dropped our static eval, raise its history. Uses `evalStack`, skip when either side was in check
 - [ ] Continuation history at 4 and 6 plies: extend `continuationAt`, update at about half and 0.4 of the 1-ply bonus
-- [ ] Pawn history `[pawnKey & 8191][piece][to]` as `int16_t` (Stockfish, Obsidian: +2 to +3; about 12.6 MB per thread)
-- [ ] Low-ply history for ply < 5, cleared each search (Stockfish +3 at LTC)
+- [ ] Pawn history `[pawnKey & 8191][piece][to]` as `int16_t` (about 12.6 MB per thread)
+- [ ] Low-ply history for ply < 5, cleared each search
 - [ ] History bonus and malus constants into `TUNE` for SPSA
 - [ ] Counter-move table, only after the rest; 1-ply continuation history already covers most of it
 
@@ -133,7 +133,7 @@ In test order. Each is one SPRT at 5+0.05 with [0, 3]; the first three can share
 
 ### Testing and infrastructure
 
-- [ ] Self-hosted test queue (OpenBench or a script) so several changes run unattended
+- [ ] Self-hosted test queue (a script) so several changes run unattended
 - [ ] Non-regression SPRT bounds [-3, 1] for simplifications
 - [ ] Regular rating against a fixed engine pool, not only Stockfish limited
 - [ ] Track bench and nps per commit in `results.md`
