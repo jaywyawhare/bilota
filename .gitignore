@@ -1,0 +1,11 @@
+bilota
+bilota-*
+tools/
+*.pgn
+*.log
+config.json
+tune_*
+*.txt
+spsa_state.json
+__pycache__/
+results.md
