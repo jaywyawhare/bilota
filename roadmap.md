@@ -119,8 +119,8 @@ In test order. Each is one SPRT at 5+0.05 with [0, 3]; the first three can share
 - [ ] MultiPV
 - [ ] Chess960 (castling as king takes rook, `UCI_Chess960`)
 - [ ] `UCI_LimitStrength` and `UCI_Elo` for weaker play
-- [ ] `go nodes`, `go mate`, `searchmoves`
-- [ ] Clear Hash button, `bench` with depth argument
+- [x] `go nodes`, `go mate`, `searchmoves`
+- [x] Clear Hash button, `bench` with depth argument
 
 ### Speed
 

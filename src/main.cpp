@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -52,6 +53,7 @@ static void setOption(std::istringstream &args) {
     std::getline(args, rest);
     size_t from = rest.find("name "), at = rest.find(" value ");
     std::string name = from == std::string::npos ? "" : rest.substr(from + 5, at - from - 5), value = at == std::string::npos ? "" : rest.substr(at + 7);
+    if (name == "Clear Hash") { transpositionTable.clear(); clearSearch(); return; }
     int number;
     try { number = std::stoi(value); }
     catch (const std::exception &) { std::cout << "info string bad value '" << value << "' for option " << name << std::endl; return; }
@@ -73,13 +75,18 @@ static void setOption(std::istringstream &args) {
 static void go(std::istringstream &args, std::thread &searchThread) {
     std::string token;
     long long wtime = 0, btime = 0, winc = 0, binc = 0, movetime = 0, movestogo = 0;
-    int depth = MAX_PLY - 1, perftDepth = 0;
-    bool infinite = false;
+    int perftDepth = 0;
+    bool readingMoves = false;
+    SearchLimits limits;
     while (args >> token) {
+        if (Move move = readingMoves ? parseMove(game.pos, token) : 0) { limits.searchMoves.push_back(move); continue; }
+        readingMoves = false;
         if (token == "wtime") args >> wtime; else if (token == "btime") args >> btime;
         else if (token == "winc") args >> winc; else if (token == "binc") args >> binc;
         else if (token == "movetime") args >> movetime; else if (token == "movestogo") args >> movestogo;
-        else if (token == "depth") args >> depth; else if (token == "infinite") infinite = true;
+        else if (token == "depth") args >> limits.depth; else if (token == "infinite") limits.infinite = true;
+        else if (token == "nodes") args >> limits.nodes; else if (token == "mate") args >> limits.mate;
+        else if (token == "searchmoves") readingMoves = true;
         else if (token == "perft") args >> perftDepth;
     }
     if (perftDepth) {
@@ -90,7 +97,7 @@ static void go(std::istringstream &args, std::thread &searchThread) {
         return;
     }
     long long ourTime = game.pos.side == WHITE ? wtime : btime, increment = game.pos.side == WHITE ? winc : binc;
-    long long soft = 0, hard = 0;
+    long long &soft = limits.soft, &hard = limits.hard;
     if (movetime) soft = hard = std::max(1LL, movetime - moveOverhead);
     else if (ourTime) {
         long long available = std::max(1LL, ourTime - moveOverhead);
@@ -98,14 +105,16 @@ static void go(std::istringstream &args, std::thread &searchThread) {
         soft = std::max(1LL, std::min(baseTime, available / 3));
         hard = std::max(1LL, std::min(baseTime * 3, available / 2));
     }
-    setLimits(depth, soft, hard, infinite, !movetime && ourTime);
+    limits.scale = !movetime && ourTime;
+    setLimits(limits);
     searchThread = std::thread([] { runSearch(game, true); });
 }
 
 /**
- * Searches a fixed set of positions to depth 13 and prints total nodes and speed.
+ * Searches a fixed set of positions to a fixed depth and prints total nodes and speed.
+ * @param depth (int) search depth, 13 for the reference node count
  */
-static void bench() {
+static void bench(int depth) {
     const char *fens[] = {
         START_FEN,
         "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
@@ -119,7 +128,9 @@ static void bench() {
     for (auto fen : fens) {
         game.set(fen);
         transpositionTable.clear();
-        setLimits(13, 0, 0, false, false);
+        SearchLimits limits;
+        limits.depth = depth;
+        setLimits(limits);
         runSearch(game, false);
         total += totalNodes();
     }
@@ -177,7 +188,7 @@ int main(int argc, char **argv) {
     transpositionTable.resize(64);
     game.set(START_FEN);
     std::string mode = argc > 1 ? argv[1] : "";
-    if (mode == "bench") { bench(); return 0; }
+    if (mode == "bench") { bench(argc > 2 ? std::max(1, std::atoi(argv[2])) : 13); return 0; }
     if (mode == "trace") { trace(); return 0; }
     if (mode == "params") { dumpParams(); return 0; }
     if (mode == "selftest") return runSelfTests() ? 1 : 0;
@@ -191,7 +202,8 @@ int main(int argc, char **argv) {
             std::cout << "id name Bilota\nid author the Bilota authors\n"
                       << "option name Hash type spin default 64 min 1 max 65536\n"
                       << "option name Threads type spin default 1 min 1 max 256\n"
-                      << "option name Move Overhead type spin default 50 min 0 max 5000\n";
+                      << "option name Move Overhead type spin default 50 min 0 max 5000\n"
+                      << "option name Clear Hash type button\n";
             for (auto &tunable : TUNE) std::cout << "option name " << tunable.name << " type spin default " << tunable.value << " min " << tunable.min << " max " << tunable.max << '\n';
             std::cout << "uciok" << std::endl;
         } else if (command == "isready") std::cout << "readyok" << std::endl;
@@ -202,7 +214,7 @@ int main(int argc, char **argv) {
         else if (command == "stop") joinSearch();
         else if (command == "quit") { joinSearch(); break; }
         else if (command == "eval") std::cout << "eval (stm): " << evaluate(game.pos) << std::endl;
-        else if (command == "bench") { joinSearch(); bench(); }
+        else if (command == "bench") { joinSearch(); int depth; bench(args >> depth ? std::max(1, depth) : 13); }
     }
     joinSearch();
     return 0;

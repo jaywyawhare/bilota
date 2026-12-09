@@ -1,5 +1,6 @@
 #include "search.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <iostream>
@@ -13,11 +14,9 @@
 
 std::atomic<bool> stopFlag{false};
 static Clock::time_point startTime;
-static long long softLimit = 0, hardLimit = 0;
+static SearchLimits limits;
 long long moveOverhead = 50;
-static int maxDepth = MAX_PLY - 1;
 bool infiniteSearch = false, silent = false;
-static bool scaleTime = false;
 
 /**
  * Milliseconds elapsed since a time point, at least 1.
@@ -30,20 +29,14 @@ long long msSince(Clock::time_point start) {
 
 /**
  * Starts the clock and sets the limits for the next search.
- * @param depth (int) maximum depth
- * @param soft (long long) ms after which no new iteration starts, 0 for none
- * @param hard (long long) ms after which the search aborts, 0 for none
- * @param infinite (bool) hold bestmove until stop
- * @param scale (bool) let move stability, score drops and node share stretch or shrink the soft limit
+ * @param next (const SearchLimits&) depth, time, node and mate limits, root move filter
  */
-void setLimits(int depth, long long soft, long long hard, bool infinite, bool scale) {
+void setLimits(const SearchLimits &next) {
     startTime = Clock::now();
     stopFlag = false;
-    maxDepth = std::min(depth, MAX_PLY - 1);
-    softLimit = soft;
-    hardLimit = hard;
-    infiniteSearch = infinite;
-    scaleTime = scale;
+    limits = next;
+    limits.depth = std::clamp(limits.depth, 1, MAX_PLY - 1);
+    infiniteSearch = limits.infinite;
 }
 
 Tunable TUNE[TUNE_COUNT] = {
@@ -211,7 +204,8 @@ struct Searcher {
     void countNode() {
         U64 count = nodes.load(std::memory_order_relaxed) + 1;
         nodes.store(count, std::memory_order_relaxed);
-        if (threadId == 0 && (count & 2047) == 0 && hardLimit && msSince(startTime) >= hardLimit) stopFlag = true;
+        if (threadId == 0 && (count & 255) == 0 && ((limits.nodes && totalNodes() >= limits.nodes) || ((count & 2047) == 0 && limits.hard && msSince(startTime) >= limits.hard)))
+            stopFlag = true;
     }
 
     /**
@@ -458,6 +452,7 @@ struct Searcher {
         for (int i = 0; i < moves.size; i++) {
             Move move = pickNext(moves, i);
             if (move == excludedMove) continue;
+            if (!ply && !limits.searchMoves.empty() && std::find(limits.searchMoves.begin(), limits.searchMoves.end(), move) == limits.searchMoves.end()) continue;
             bool quiet = pos.captured(move) < 0 && !movePromo(move);
             int historyScore = quiet ? quietScore(pos, move, ply) : 0;
             if (!pvNode && !inCheck && legal && best > -MATE_BOUND) {
@@ -529,7 +524,7 @@ struct Searcher {
     double timeScale(Move best, Move prevBest, int score, int prevScore, int &stability) {
         static const double STABILITY[5] = {2.5, 1.2, 0.9, 0.8, 0.75};
         stability = best == prevBest ? std::min(stability + 1, 4) : 0;
-        if (!scaleTime) return 1.0;
+        if (!limits.scale) return 1.0;
         double drop = prevBest ? std::clamp(1.0 + (prevScore - score) / 100.0, 1.0, 1.5) : 1.0;
         double share = (double)rootNodes[moveFrom(best)][moveTo(best)] / std::max<U64>(1, nodes.load(std::memory_order_relaxed));
         return STABILITY[stability] * drop * std::max(0.5, (1.5 - share) * 1.35);
@@ -549,7 +544,7 @@ struct Searcher {
         age(butterfly); age(continuationHistory); age(captureHistory);
         Move best = 0, prevBest = 0;
         int score = 0, prevScore = 0, stability = 0;
-        for (int depth = 1 + (threadId & 1); depth <= maxDepth; depth++) {
+        for (int depth = 1 + (threadId & 1); depth <= limits.depth; depth++) {
             int delta = tuned(T_ASPIRATION), alpha = -INF, beta = INF, result;
             if (depth >= 5) { alpha = std::max(-INF, score - delta); beta = std::min(INF, score + delta); }
             for (;;) {
@@ -564,7 +559,8 @@ struct Searcher {
             if (!stopFlag || !best) { if (pvLength[0] > 0) best = pvTable[0][0]; score = result; }
             if (main && !silent) report(depth, score);
             if (stopFlag) break;
-            if (main && softLimit && msSince(startTime) >= softLimit * timeScale(best, prevBest, score, prevScore, stability)) break;
+            if (main && limits.mate && score >= MATE - 2 * limits.mate + 1) break;
+            if (main && limits.soft && msSince(startTime) >= limits.soft * timeScale(best, prevBest, score, prevScore, stability)) break;
             prevBest = best;
             prevScore = score;
         }

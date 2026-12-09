@@ -12,7 +12,7 @@ The UCI checks cover the handshake, options, mate in one, stalemate, the fifty-m
 
 ## Bench
 
-`./bilota bench` searches 6 fixed positions to depth 13. A refactor or speedup must leave the node count unchanged. The current count is 1305739.
+`./bilota bench` searches 6 fixed positions to depth 13; `./bilota bench 8` gives a quick smoke run. A refactor or speedup must leave the node count unchanged. The current count is 1305739.
 
 ## Strength
 

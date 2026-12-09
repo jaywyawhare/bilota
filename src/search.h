@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <vector>
 
 #include "position.h"
 
@@ -20,7 +21,15 @@ enum {
 extern Tunable TUNE[TUNE_COUNT];
 
 long long msSince(Clock::time_point start);
-void setLimits(int depth, long long soft, long long hard, bool infinite, bool scale);
+struct SearchLimits {
+    int depth = MAX_PLY - 1, mate = 0;
+    long long soft = 0, hard = 0;
+    U64 nodes = 0;
+    bool infinite = false, scale = false;
+    std::vector<Move> searchMoves;
+};
+
+void setLimits(const SearchLimits &next);
 void initReductions();
 void clearSearch();
 U64 totalNodes();
