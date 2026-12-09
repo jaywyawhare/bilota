@@ -21,6 +21,16 @@ surrounding code, and prove every strength change with a match.
 - A change that alters search or eval is kept only when `compare_versions.sh` ends with H1 accepted. Then commit it and move the tag: `git tag -f baseline`.
 - Never tune or judge strength from a handful of games or a single position.
 
+## Architecture rules
+
+- Evaluation never searches and never reads search state. Search reads the eval only through `evaluate`, corrected by `Searcher::corrected`.
+- Only `Position::make`, `Position::makeNullMove` and `Position::setFen` change a position. Search copies the position for each move (copy-make); there is no unmake.
+- Threads share only the transposition table and `stopFlag`. Each `Searcher` owns its history tables, killers, pawn cache and correction history.
+- Transposition table entries are written without locks; `probe` rejects torn entries by checking `keyXorData ^ data`. Keep that check when changing the entry layout.
+- The tuners see the engine only through `./bilota params`, `./bilota trace` and the UCI spin options. Keep those outputs stable or update the tuners in the same commit.
+
+Where things live: `board_tables` holds types, move encoding, attack tables, magics and Zobrist keys; `position` the board, move generation, SEE and perft; `evaluation` the `PARAMS` array and `evaluate`; `transposition_table` the shared table; `search` time limits, the `TUNE` table, `Searcher` and Lazy SMP; `main.cpp` the UCI loop and the `bench`, `params`, `trace` and `selftest` modes; `self_test` the engine self-checks.
+
 ## Conventions
 
 - Put doc comments only on functions and methods, in doxygen form: a one-line summary, then `@param <name> (<type>) <few words>` and `@return (<type>) <few words>`. Thin one-line accessors and pass-throughs take none.
