@@ -3,23 +3,19 @@ set -euo pipefail
 engine="${1:-./bilota}"
 fail=0
 expect() {
-  local name="$1" input="$2" pattern="$3" done_pattern='^readyok' dir out
+  local name="$1" input="$2" pattern="$3" done_pattern='^readyok' log out
   [[ "$input" == *go* ]] && done_pattern='^bestmove'
-  dir=$(mktemp -d)
-  mkfifo "$dir/in"
-  "$engine" <"$dir/in" >"$dir/out" &
-  local pid=$!
-  exec 3>"$dir/in"
-  printf '%s\nisready\n' "$input" >&3
-  for _ in $(seq 300); do
-    grep -q "$done_pattern" "$dir/out" && break
-    sleep 0.1
-  done
-  echo quit >&3
-  exec 3>&-
-  wait "$pid" 2>/dev/null || true
-  out=$(cat "$dir/out")
-  rm -rf "$dir"
+  log=$(mktemp)
+  {
+    printf '%s\nisready\n' "$input"
+    for _ in $(seq 300); do
+      grep -q "$done_pattern" "$log" && break
+      sleep 0.1
+    done
+    echo quit
+  } | "$engine" >"$log"
+  out=$(cat "$log")
+  rm -f "$log"
   if grep -qE "$pattern" <<<"$out"; then echo "ok   $name"; else echo "FAIL $name"; fail=1; fi
 }
 expect "uci handshake" "uci" "^uciok"
