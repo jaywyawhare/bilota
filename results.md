@@ -43,3 +43,10 @@ Every SPRT run appends a row here (`scripts/compare_versions.sh`). The rows belo
 | 2026-12-10 | R9 | ttcut, rfpblend, pvlmrneg together | R8 | 2+0.02 | [0, 5] | 7.76 +/- 5.22 | 6002 | stopped at LLR 2.63 of 2.94, interval above zero, kept |
 | 2026-12-10 | lmrdeep | Re-search reduced moves deeper or shallower by their reduced score | R8 | 2+0.02 | [0, 5] | 10.59 +/- 5.94 | 4726 | H1 was accepted |
 | 2026-12-10 | R10 | Re-search reduced moves deeper or shallower by their reduced score | R9 | 2+0.02 | [0, 5] | 21.99 +/- 8.81 | 1978 | H1 was accepted |
+| 2026-12-10 | failow | Reward the opponent quiet move when this node fails low | R9 | 2+0.02 | [0, 5] | 6.67 +/- 5.76 | 5000 | stopped, likely positive |
+| 2026-12-10 | histfut | Skip futility pruning for quiets with strong history | R9 | 2+0.02 | [0, 5] | -4.28 +/- 7.72 | 2600 | stopped, no gain |
+| 2026-12-10 | cutdepth | Give a larger history bonus when a cutoff beats beta by a wide margin | R9 | 2+0.02 | [0, 5] | 3.00 +/- 5.86 | 5102 | stopped, no clear gain |
+| 2026-12-10 | rule50 | Damp the eval as the fifty-move counter grows | R9 | 2+0.02 | [0, 5] | 0.83 +/- 8.21 | 2504 | stopped, no gain |
+| 2026-12-10 | egscale | Apply the endgame scale to the endgame score only | R9 | 2+0.02 | [0, 5] | 1.11 +/- 7.14 | 2502 | stopped, no gain |
+| 2026-12-10 | lmrcont | Update continuation history after a reduced move re-search | R9 | 2+0.02 | [0, 5] | 3.75 +/- 5.59 | 5008 | stopped, no clear gain |
+| 2026-12-10 | failow | Reward the opponent quiet move when this node fails low | R10 | 2+0.02 | [0, 5] | 1.67 +/- 7.96 | 2504 | stopped, no gain |
