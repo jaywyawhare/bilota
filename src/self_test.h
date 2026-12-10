@@ -1,3 +1,5 @@
 #pragma once
 
-int runSelfTests();
+#include <string>
+
+int runSelfTests(const std::string &tablebasePath);

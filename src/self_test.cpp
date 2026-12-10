@@ -1,5 +1,6 @@
 #include "self_test.h"
 
+#include <algorithm>
 #include <cctype>
 #include <iostream>
 #include <sstream>
@@ -7,6 +8,8 @@
 #include <vector>
 
 #include "evaluation.h"
+#include "search.h"
+#include "syzygy.h"
 #include "transposition_table.h"
 
 static const char *TEST_FENS[] = {
@@ -184,14 +187,204 @@ static void testTranspositionTable() {
     report("transposition table store and probe round trip", passed);
 }
 
+static U64 tablebaseSeed = 2024;
+
 /**
- * Runs every self-test and prints one line per check.
+ * Next value of the tablebase tests' pseudo-random sequence.
+ * @param bound (int) exclusive upper bound
+ * @return (int) value in [0, bound)
+ */
+static int nextRandom(int bound) {
+    tablebaseSeed = tablebaseSeed * 6364136223846793005ULL + 1442695040888963407ULL;
+    return (int)((tablebaseSeed >> 33) % bound);
+}
+
+static int signOf(int value) { return (value > 0) - (value < 0); }
+static bool hasNoMoves(const Position &pos) { return !legalMoves(pos).size; }
+
+/**
+ * Places the material of a table name such as KRPvKR on pseudo-random squares, colors and side to move picked at random.
+ * @param name (const std::string&) table name
+ * @param pos (Position&) receives a legal position
+ */
+static void randomPosition(const std::string &name, Position &pos) {
+    for (;;) {
+        std::string board(64, '.');
+        bool swapColors = nextRandom(2), placed = true, black = false;
+        for (char letter : name) {
+            if (letter == 'v') { black = true; continue; }
+            int sq = nextRandom(64);
+            if (board[sq] != '.' || (letter == 'P' && (sq < 8 || sq >= 56))) { placed = false; break; }
+            board[sq] = black != swapColors ? (char)std::tolower(letter) : letter;
+        }
+        if (!placed) continue;
+        std::string fen;
+        for (int rank = 7; rank >= 0; rank--) {
+            for (int file = 0, empty = 0; file < 8; file++) {
+                char symbol = board[rank * 8 + file];
+                if (symbol == '.') empty++;
+                else { if (empty) fen += char('0' + empty); empty = 0; fen += symbol; }
+                if (file == 7 && empty) fen += char('0' + empty);
+            }
+            if (rank) fen += '/';
+        }
+        pos.setFen(fen + (nextRandom(2) ? " b - - 0 1" : " w - - 0 1"));
+        if (!pos.attacked(lsb(pos.pieceBB[pos.side ^ 1][KING]), pos.side)) return;
+    }
+}
+
+/**
+ * Checks probed WDL and DTZ of known positions, including en passant and fifty-move spoiled results.
+ */
+static void testTablebasePositions() {
+    struct Case { const char *fen; int wdl; };
+    static const Case CASES[] = {
+        {"4k3/8/8/8/8/8/8/4K2Q w - - 0 1", TB_WIN}, {"4k3/8/8/8/8/8/8/4K2Q b - - 0 1", TB_LOSS},
+        {"8/8/3k4/8/8/3K4/r7/7R w - - 0 1", TB_DRAW}, {"8/8/3k4/8/8/3K4/r7/7R b - - 0 1", TB_DRAW},
+        {"8/8/8/4k3/8/8/8/KBN5 w - - 0 1", TB_WIN}, {"8/8/8/4k3/8/8/8/KBN5 b - - 0 1", TB_LOSS},
+        {"4k3/8/4K3/4P3/8/8/8/8 w - - 0 1", TB_WIN}, {"4k3/8/4K3/4P3/8/8/8/8 b - - 0 1", TB_LOSS},
+        {"8/8/8/3k4/3P4/3K4/8/8 w - - 0 1", TB_DRAW}, {"k7/8/K7/P7/8/8/8/8 w - - 0 1", TB_DRAW},
+        {"1K6/1P1k4/8/8/8/8/r7/2R5 w - - 0 1", TB_WIN},
+        {"8/8/6K1/k1Pp4/8/8/8/8 w - d6 0 1", TB_WIN}, {"8/8/6K1/k1Pp4/8/8/8/8 w - - 0 1", TB_LOSS},
+        {"8/3N1k1N/8/7p/8/8/8/7K w - - 0 1", TB_CURSED_WIN}, {"8/8/3pN3/3k1K2/8/8/N7/8 b - - 0 1", TB_BLESSED_LOSS},
+    };
+    for (const Case &test : CASES) {
+        Position pos;
+        pos.setFen(test.fen);
+        int wdl = 99, dtz = 0;
+        bool passed = probeWdl(pos, wdl) && wdl == test.wdl && probeDtz(pos, dtz) && signOf(dtz) == signOf(wdl) &&
+                      (std::abs(dtz) > 100) == (std::abs(wdl) == 1);
+        report(std::string("tablebase ") + test.fen + " wdl " + std::to_string(test.wdl), passed, "wdl " + std::to_string(wdl) + " dtz " + std::to_string(dtz));
+    }
+}
+
+/**
+ * Checks probed results against one ply of play over pseudo-random positions: the game result equals the best child result, the
+ * fifty-move result follows from child DTZ, and DTZ equals the best child DTZ plus one ply, all children probed in their own tables.
+ * @param samples (int) positions to check
+ * @param names (const std::vector<std::string>&) tables to draw material from
+ */
+static void testTablebaseConsistency(int samples, const std::vector<std::string> &names) {
+    int resultFailures = 0, dtzFailures = 0, counts[5] = {};
+    std::string firstFailure;
+    for (int sample = 0; sample < samples && !names.empty(); sample++) {
+        Position pos;
+        randomPosition(names[nextRandom((int)names.size())], pos);
+        int wdl, dtz;
+        if (!probeWdl(pos, wdl) || !probeDtz(pos, dtz)) { resultFailures++; continue; }
+        counts[wdl + 2]++;
+        MoveList moves = legalMoves(pos);
+        int gameBest = moves.size ? -2 : pos.inCheck() ? -1 : 0, ruleBest = moves.size ? -3 : pos.inCheck() ? TB_LOSS : TB_DRAW, dtzBest = 0xFFFF;
+        for (int i = 0; i < moves.size; i++) {
+            Position child = pos;
+            child.make(moves.list[i]);
+            int childWdl = TB_LOSS, childDtz = -1;
+            bool mated = hasNoMoves(child) && child.inCheck();
+            if (!mated && (!probeWdl(child, childWdl) || !probeDtz(child, childDtz))) { resultFailures++; break; }
+            bool zeroing = child.halfmoves == 0;
+            int dtzAfter = zeroing ? (childWdl > 0 ? -1 - 100 * (childWdl == 1) : childWdl < 0 ? 1 + 100 * (childWdl == -1) : 0) : mated ? 1 : -childDtz + signOf(-childDtz);
+            int fiftyMove = zeroing ? -childWdl : dtzAfter > 0 ? (dtzAfter <= 100 ? TB_WIN : TB_CURSED_WIN) : dtzAfter < 0 ? (-dtzAfter <= 100 ? TB_LOSS : TB_BLESSED_LOSS) : TB_DRAW;
+            gameBest = std::max(gameBest, -signOf(childWdl));
+            ruleBest = std::max(ruleBest, fiftyMove);
+            if (dtzAfter < dtzBest && signOf(dtzAfter) == signOf(wdl)) dtzBest = dtzAfter;
+        }
+        if (!wdl) dtzBest = 0;
+        if (!moves.size) dtzBest = pos.inCheck() ? -1 : 0;
+        bool resultOk = signOf(wdl) == gameBest && wdl == ruleBest, dtzOk = std::abs(dtz - dtzBest) <= 1 && signOf(dtz) == signOf(wdl);
+        resultFailures += !resultOk;
+        dtzFailures += !dtzOk;
+        if ((!resultOk || !dtzOk) && firstFailure.empty())
+            firstFailure = "wdl " + std::to_string(wdl) + " children " + std::to_string(gameBest) + "/" + std::to_string(ruleBest) + " dtz " + std::to_string(dtz) + " children " + std::to_string(dtzBest);
+    }
+    std::string spread = " (" + std::to_string(counts[4]) + " wins, " + std::to_string(counts[3]) + " cursed, " + std::to_string(counts[2]) + " draws, " +
+                         std::to_string(counts[1]) + " blessed, " + std::to_string(counts[0]) + " losses)";
+    report("tablebase WDL matches best child over " + std::to_string(samples) + " random positions of " + (names.size() == 1 ? names[0] : std::to_string(names.size()) + " tables") + spread, !resultFailures, std::to_string(resultFailures) + " failed, " + firstFailure);
+    report("tablebase DTZ matches best child plus one ply over " + std::to_string(samples) + " random positions", !dtzFailures, std::to_string(dtzFailures) + " failed, " + firstFailure);
+}
+
+/**
+ * Plays both sides by the root probe from pseudo-random won positions and checks that DTZ falls each ply and the win ends in mate within the fifty-move rule.
+ * @param lines (int) lines to play
+ */
+static void testTablebaseLines(int lines) {
+    std::vector<std::string> names = tablebaseNames();
+    int failed = 0, plies = 0, played = 0;
+    std::string where;
+    for (int line = 0; line < lines * 20 && played < lines && !names.empty(); line++) {
+        Position pos;
+        randomPosition(names[nextRandom((int)names.size())], pos);
+        int wdl, dtz, score;
+        if (!probeWdl(pos, wdl) || wdl != TB_WIN) continue;
+        played++;
+        int winner = pos.side;
+        bool ok = true, mated = false;
+        for (int ply = 0; ply < 1000 && ok && !mated; ply++, plies++) {
+            MoveList kept;
+            ok = probeDtz(pos, dtz) && probeRoot(pos, kept, score) && kept.size && score == (pos.side == winner ? TB_WIN_SCORE : -TB_WIN_SCORE);
+            if (!ok) break;
+            Position child = pos;
+            child.make(kept.list[0]);
+            int childDtz = 0;
+            if (hasNoMoves(child)) { mated = child.inCheck() && pos.side == winner; ok = mated; break; }
+            ok = probeDtz(child, childDtz) && child.halfmoves < 100 && signOf(childDtz) == -signOf(dtz) &&
+                 (child.halfmoves == 0 ? pos.side != winner || dtz == 1 : std::abs(childDtz) <= std::abs(dtz));
+            pos = child;
+        }
+        if (!ok || !mated) { failed++; if (where.empty()) where = "line " + std::to_string(line) + " at dtz " + std::to_string(dtz); }
+    }
+    report("tablebase root probe converts " + std::to_string(played) + " won positions to mate, DTZ falling each ply (" + std::to_string(plies) + " plies)", !failed && played == lines, std::to_string(failed) + " failed " + where);
+}
+
+/**
+ * Plays known won endgames engine against engine at a short movetime and checks the winner mates before the fifty-move rule.
+ */
+static void testTablebaseConversion() {
+    static const char *WINS[] = {"8/8/8/4k3/8/8/8/KBN5 w - - 0 1", "8/8/3k4/8/8/8/8/R3K3 w - - 0 1", "4k3/8/8/8/8/8/8/4K2Q w - - 0 1",
+                                 "4k3/8/4K3/4P3/8/8/8/8 b - - 0 1", "1K6/1P1k4/8/8/8/8/r7/2R5 w - - 0 1", "8/8/8/3k4/8/8/3r4/3QK3 w - - 0 1"};
+    silent = true;
+    for (const char *fen : WINS) {
+        Game game;
+        game.set(fen);
+        int winner = game.pos.side, plies = 0, wdl;
+        bool mated = false;
+        if (!probeWdl(game.pos, wdl) || wdl != TB_WIN) winner = game.pos.side ^ 1;
+        for (; plies < 300; plies++) {
+            if (hasNoMoves(game.pos)) { mated = game.pos.inCheck() && game.pos.side != winner; break; }
+            if (game.pos.halfmoves >= 100) break;
+            SearchLimits limits;
+            limits.soft = limits.hard = 30;
+            setLimits(limits);
+            Move move = runSearch(game, false);
+            if (!move || !game.pos.make(move)) break;
+            game.history.push_back(game.pos.key);
+        }
+        report(std::string("tablebase search mates from ") + fen + " in " + std::to_string(plies) + " plies", mated);
+    }
+    silent = false;
+}
+
+/**
+ * Runs every self-test and prints one line per check; the tablebase checks run only when a path is given.
+ * @param tablebasePath (const std::string&) tablebase directories, empty to skip those checks
  * @return (int) number of failed checks
  */
-int runSelfTests() {
+int runSelfTests(const std::string &tablebasePath) {
     testEvalSymmetry();
     testIncrementalState();
     testSee();
     testTranspositionTable();
+    if (!tablebasePath.empty()) {
+        int found = initTablebases(tablebasePath);
+        report("tablebases found in " + tablebasePath + ": " + std::to_string(found) + ", up to " + std::to_string(tablebasePieces) + " pieces", found > 0);
+        if (found) {
+            testTablebasePositions();
+            std::vector<std::string> names = tablebaseNames();
+            testTablebaseConsistency(20000, names);
+            for (const char *cursed : {"KNNvKP", "KBBvKN"})
+                if (std::find(names.begin(), names.end(), cursed) != names.end()) testTablebaseConsistency(5000, {cursed});
+            testTablebaseLines(100);
+            testTablebaseConversion();
+        }
+    }
     return failures;
 }

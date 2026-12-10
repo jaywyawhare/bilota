@@ -200,7 +200,7 @@ int main(int argc, char **argv) {
     if (mode == "bench") { bench(argc > 2 ? std::max(1, std::atoi(argv[2])) : 13); return 0; }
     if (mode == "trace") { trace(); return 0; }
     if (mode == "params") { dumpParams(); return 0; }
-    if (mode == "selftest") return runSelfTests() ? 1 : 0;
+    if (mode == "selftest") return runSelfTests(argc > 2 ? argv[2] : std::getenv("BILOTA_SYZYGY") ? std::getenv("BILOTA_SYZYGY") : "") ? 1 : 0;
     std::thread searchThread;
     auto joinSearch = [&] { if (searchThread.joinable()) { stopFlag = true; infiniteSearch = false; searchThread.join(); } };
     std::string line;

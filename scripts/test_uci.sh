@@ -33,4 +33,21 @@ expect "clear hash" $'setoption name Clear Hash\nposition startpos\ngo depth 4' 
 expect "illegal move reported" $'position startpos moves e2e4 e2e4' "^info string illegal move e2e4"
 expect "bad option value reported" $'setoption name Hash value big' "^info string bad value"
 expect "unknown option reported" $'setoption name Ponder value 1' "^info string unknown option Ponder"
+expect "syzygy options listed" "uci" "^option name SyzygyPath type string default <empty>"
+expect "syzygy options without tables" $'setoption name SyzygyPath value <empty>\nsetoption name SyzygyProbeDepth value 4\nsetoption name Syzygy50MoveRule value false\nsetoption name SyzygyProbeLimit value 5\nposition fen 8/8/8/4k3/8/8/8/KBN5 w - - 0 1\ngo depth 6' "tbhits 0 .*"
+if [[ -n "${BILOTA_SYZYGY:-}" ]]; then
+  tb="setoption name SyzygyPath value $BILOTA_SYZYGY"
+  expect "syzygy path found" "$tb" "^info string found [1-9][0-9]* tablebases"
+  expect "syzygy win score" "$tb"$'\nposition fen 8/8/8/4k3/8/8/8/KBN5 w - - 0 1\ngo depth 8' "score cp 30000 .*tbhits [1-9]"
+  expect "syzygy loss score" "$tb"$'\nposition fen 4k3/8/8/8/8/8/8/4K2Q b - - 0 1\ngo depth 8' "score cp -30000 "
+  expect "syzygy draw score" "$tb"$'\nposition fen 8/8/3k4/8/8/3K4/r7/7R w - - 0 1\ngo depth 8' "score cp 0 "
+  expect "syzygy en passant win" "$tb"$'\nposition fen 8/8/6K1/k1Pp4/8/8/8/8 w - d6 0 1\ngo depth 8' "^bestmove c5d6"
+  expect "syzygy cursed win is a draw" "$tb"$'\nposition fen 8/3N1k1N/8/7p/8/8/8/7K w - - 0 1\ngo depth 8' "score cp 1 "
+  expect "syzygy cursed win without fifty-move rule" "$tb"$'\nsetoption name Syzygy50MoveRule value false\nposition fen 8/3N1k1N/8/7p/8/8/8/7K w - - 0 1\ngo depth 8' "score cp 30000 "
+  expect "syzygy probe limit off" "$tb"$'\nsetoption name SyzygyProbeLimit value 0\nposition fen 8/8/8/4k3/8/8/8/KBN5 w - - 0 1\ngo depth 8' "tbhits 0 .*"
+  wdl_only=$(mktemp -d)
+  ln -s "$BILOTA_SYZYGY"/*.rtbw "$wdl_only"/
+  expect "syzygy without DTZ files" "setoption name SyzygyPath value $wdl_only"$'\nposition fen 8/8/8/4k3/8/8/8/KBN5 w - - 0 1\ngo depth 8' "score cp 30000 "
+  rm -rf "$wdl_only"
+fi
 exit $fail
