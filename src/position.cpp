@@ -72,6 +72,8 @@ bool Position::see(Move move, int threshold) const {
     if (moveFlag(move) != FLAG_NONE || movePromo(move)) return threshold <= 0;
     int to = moveTo(move), gain[40], depth = 0, onTarget = SEE_VALUE[board[moveFrom(move)] % 6], toMove = side ^ 1;
     gain[0] = board[to] == EMPTY ? 0 : SEE_VALUE[board[to] % 6];
+    if (gain[0] < threshold) return false;
+    if (gain[0] - onTarget >= threshold) return true;
     U64 occupied = allPieces() ^ squareBit(moveFrom(move)), attackers = attackersTo(to, occupied) & occupied;
     U64 diagonalSliders = pieceBB[WHITE][BISHOP] | pieceBB[BLACK][BISHOP] | pieceBB[WHITE][QUEEN] | pieceBB[BLACK][QUEEN];
     U64 orthogonalSliders = pieceBB[WHITE][ROOK] | pieceBB[BLACK][ROOK] | pieceBB[WHITE][QUEEN] | pieceBB[BLACK][QUEEN];
