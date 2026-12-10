@@ -25,6 +25,7 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 | R9: history update on hash-table cutoffs, blended reverse futility score, PV late-move extension (2+0.02) | +7.8 Elo, LLR 2.63 at 6000 games, kept | |
 | R10: reduced-move re-search depth set by the reduced score (2+0.02) | +22.0 Elo, H1 | |
 | R11: Syzygy tablebases with 3-4-5 piece files (5+0.05) | +13.3 Elo, H1 | |
+| R12: search the hash move before scoring the rest (2+0.02) | +7.7 Elo, H1 | |
 
 ## Done
 
