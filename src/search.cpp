@@ -6,6 +6,7 @@
 #include <cstring>
 #include <iostream>
 #include <memory>
+#include <random>
 #include <thread>
 #include <type_traits>
 #include <vector>
@@ -21,7 +22,7 @@ static bool rootInTablebase = false;
 static int rootTablebaseScore = 0;
 static Move rootTablebaseMove = 0;
 static int rootMoveCount = 0;
-int multiPv = 1;
+int multiPv = 1, strengthElo = 0;
 long long moveOverhead = 50;
 std::atomic<bool> infiniteSearch{false};
 bool silent = false;
@@ -129,6 +130,7 @@ struct Searcher {
     int cutoffCount[MAX_PLY + 2];
     Move rootSkip[256];
     int rootSkipCount = 0;
+    std::vector<PvLine> lastLines;
     int16_t continuationCorrection[12][64][12][64];
 
     void clearHistory() { memset(butterfly, 0, sizeof(butterfly)); memset(continuationHistory, 0, sizeof(continuationHistory)); memset(captureHistory, 0, sizeof(captureHistory)); memset(correction, 0, sizeof(correction)); memset(nonPawnCorrection, 0, sizeof(nonPawnCorrection)); memset(pieceCorrection, 0, sizeof(pieceCorrection)); memset(continuationCorrection, 0, sizeof(continuationCorrection)); }
@@ -678,6 +680,7 @@ struct Searcher {
             if (!silent) report(depth, found[i].score, i + 1, found[i].moves, found[i].length);
         }
         if (found[0].length) { best = found[0].moves[0]; score = found[0].score; }
+        lastLines = found;
     }
 
     /**
@@ -696,7 +699,8 @@ struct Searcher {
         age(butterfly); age(continuationHistory); age(captureHistory);
         Move best = 0, prevBest = 0;
         int score = 0, prevScore = 0, stability = 0;
-        int lines = main ? std::min(multiPv, rootMoveCount) : 1;
+        lastLines.clear();
+        int lines = main ? std::min(strengthElo ? std::max(multiPv, 4) : multiPv, rootMoveCount) : 1;
         std::vector<PvLine> pvLines(std::max(lines, 1));
         for (int depth = 1 + (threadId & 1); depth <= limits.depth; depth++) {
             int result = searchRoot(depth, score);
@@ -787,6 +791,36 @@ static void filterTablebaseRoot(const Position &pos) {
 }
 
 /**
+ * Node budget per move that plays at about the given Elo, interpolated in log2 nodes between measured points.
+ * @param elo (int) target Elo
+ * @return (U64) nodes to search
+ */
+U64 nodesForElo(int elo) {
+    static const double POINTS[][2] = {{1320, 9.0}, {1500, 12.2}, {2000, 14.3}, {2500, 16.5}, {2900, 18.6}};
+    elo = std::clamp(elo, 1320, 2900);
+    int i = 0;
+    while (i < 3 && elo > POINTS[i + 1][0]) i++;
+    double fraction = (elo - POINTS[i][0]) / (POINTS[i + 1][0] - POINTS[i][0]);
+    return (U64)std::pow(2.0, POINTS[i][1] + fraction * (POINTS[i + 1][1] - POINTS[i][1]));
+}
+
+/**
+ * Picks among the searched lines by score plus random noise that grows as the target Elo falls.
+ * @param lines (const std::vector<PvLine>&) root lines, best first
+ * @param best (Move) move to play when no lines were searched
+ * @return (Move) move to play
+ */
+static Move weakenedMove(const std::vector<PvLine> &lines, Move best) {
+    static std::mt19937 random((unsigned)Clock::now().time_since_epoch().count());
+    int noise = (2900 - std::clamp(strengthElo, 1320, 2900)) / 10, bestValue = -INF;
+    for (const PvLine &line : lines) {
+        int value = line.score + (noise ? (int)(random() % (noise + 1)) : 0);
+        if (line.length && value > bestValue) { bestValue = value; best = line.moves[0]; }
+    }
+    return best;
+}
+
+/**
  * Runs a Lazy SMP search on a game position under the current limits.
  * @param game (const Game&) position and move history
  * @param print (bool) print the bestmove line
@@ -811,6 +845,7 @@ Move runSearch(const Game &game, bool print) {
     while (infiniteSearch && !stopFlag) std::this_thread::sleep_for(std::chrono::milliseconds(1));
     stopFlag = true;
     for (auto &helper : helpers) helper.join();
+    if (strengthElo) best = weakenedMove(workers[0]->lastLines, best);
     if (!best) {
         MoveList moves = legalMoves(game.pos);
         if (moves.size) best = moves.list[0];

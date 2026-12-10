@@ -11,6 +11,8 @@
 #include "transposition_table.h"
 
 Game game;
+static bool limitStrength = false;
+static int limitElo = 1500;
 
 /**
  * Finds the legal move matching a UCI string.
@@ -55,6 +57,7 @@ static void setOption(std::istringstream &args) {
     std::string name = from == std::string::npos ? "" : rest.substr(from + 5, at - from - 5), value = at == std::string::npos ? "" : rest.substr(at + 7);
     if (name == "Clear Hash") { transpositionTable.clear(); clearSearch(); return; }
     if (name == "Syzygy50MoveRule") { syzygy50MoveRule = value != "false"; return; }
+    if (name == "UCI_LimitStrength") { limitStrength = value == "true"; strengthElo = limitStrength ? limitElo : 0; return; }
     if (name == "SyzygyPath") {
         int found = initTablebases(value == "<empty>" ? "" : value);
         if (value != "<empty>" && !value.empty()) std::cout << "info string found " << found << " tablebases, up to " << tablebasePieces << " pieces" << std::endl;
@@ -66,6 +69,7 @@ static void setOption(std::istringstream &args) {
     if (name == "Hash") transpositionTable.resize(std::clamp(number, 1, 65536));
     else if (name == "Threads") numThreads = std::clamp(number, 1, 256);
     else if (name == "MultiPV") multiPv = std::clamp(number, 1, 256);
+    else if (name == "UCI_Elo") { limitElo = std::clamp(number, 1320, 2900); strengthElo = limitStrength ? limitElo : 0; }
     else if (name == "Move Overhead") moveOverhead = std::clamp(number, 0, 5000);
     else if (name == "SyzygyProbeDepth") syzygyProbeDepth = std::clamp(number, 1, 100);
     else if (name == "SyzygyProbeLimit") syzygyProbeLimit = std::clamp(number, 0, 7);
@@ -115,6 +119,7 @@ static void go(std::istringstream &args, SearchThread &searchThread) {
         hard = std::max(1LL, std::min(baseTime * 3, available / 2));
         if (legalMoves(game.pos).size == 1) limits.depth = 1;
     }
+    if (strengthElo) limits.nodes = limits.nodes ? std::min(limits.nodes, nodesForElo(strengthElo)) : nodesForElo(strengthElo);
     limits.scale = !movetime && ourTime;
     setLimits(limits);
     searchThread = SearchThread([] { runSearch(game, true); });
@@ -213,6 +218,8 @@ int main(int argc, char **argv) {
                       << "option name Hash type spin default 64 min 1 max 65536\n"
                       << "option name Threads type spin default 1 min 1 max 256\n"
                       << "option name MultiPV type spin default 1 min 1 max 256\n"
+                      << "option name UCI_LimitStrength type check default false\n"
+                      << "option name UCI_Elo type spin default 1500 min 1320 max 2900\n"
                       << "option name Move Overhead type spin default 50 min 0 max 5000\n"
                       << "option name Clear Hash type button\n"
                       << "option name SyzygyPath type string default <empty>\n"

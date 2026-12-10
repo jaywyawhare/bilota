@@ -130,7 +130,7 @@ In test order. Each is one SPRT; the first three shared one run to save machine 
 
 - [x] MultiPV
 - [ ] Chess960 (castling as king takes rook, `UCI_Chess960`)
-- [ ] `UCI_LimitStrength` and `UCI_Elo` for weaker play
+- [x] `UCI_LimitStrength` and `UCI_Elo` for weaker play (within about 50 Elo of Stockfish at the same setting from 1320 to 2500)
 - [x] `go nodes`, `go mate`, `searchmoves`
 - [x] Clear Hash button, `bench` with depth argument
 

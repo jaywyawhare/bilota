@@ -32,6 +32,8 @@ expect "only legal move played at once" $'position fen 7k/8/8/8/8/8/6q1/7K w - -
 expect "multipv lines" $'setoption name MultiPV value 3\nposition startpos\ngo depth 8' "^info depth 8 multipv 3 score cp -?[0-9]+ "
 expect "multipv capped by legal moves" $'setoption name MultiPV value 3\nposition fen 7k/8/8/8/8/8/6q1/7K w - - 0 1\ngo depth 4' "^bestmove h1g2" "multipv 2"
 expect "multipv with searchmoves" $'setoption name MultiPV value 4\nposition startpos\ngo depth 6 searchmoves a2a3 h2h3' "^info depth 6 multipv 2 .* pv (a2a3|h2h3)" "multipv 3"
+expect "limit strength caps nodes" $'setoption name UCI_LimitStrength value true\nsetoption name UCI_Elo value 1320\nposition startpos\ngo wtime 600000 btime 600000' "^bestmove [a-h][1-8][a-h][1-8]" "nodes [0-9]{5,} "
+expect "limit strength off searches fully" $'setoption name UCI_LimitStrength value false\nposition startpos\ngo depth 10' "^info depth 10 score" "multipv"
 expect "searchmoves" $'position startpos\ngo depth 6 searchmoves a2a3 h2h3' "^bestmove (a2a3|h2h3)"
 expect "clear hash" $'setoption name Clear Hash\nposition startpos\ngo depth 4' "^bestmove [a-h][1-8][a-h][1-8]"
 expect "illegal move reported" $'position startpos moves e2e4 e2e4' "^info string illegal move e2e4"

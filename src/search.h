@@ -14,7 +14,7 @@ extern std::atomic<bool> stopFlag;
 extern long long moveOverhead;
 extern std::atomic<bool> infiniteSearch;
 extern bool silent;
-extern int numThreads, multiPv;
+extern int numThreads, multiPv, strengthElo;
 
 struct Tunable { const char *name; int value, min, max; };
 enum {
@@ -38,6 +38,7 @@ void initReductions();
 void clearSearch();
 U64 totalNodes();
 Move runSearch(const Game &game, bool print);
+U64 nodesForElo(int elo);
 
 class SearchThread {
 public:
