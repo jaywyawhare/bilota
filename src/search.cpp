@@ -20,6 +20,8 @@ static SearchLimits limits;
 static bool rootInTablebase = false;
 static int rootTablebaseScore = 0;
 static Move rootTablebaseMove = 0;
+static int rootMoveCount = 0;
+int multiPv = 1;
 long long moveOverhead = 50;
 std::atomic<bool> infiniteSearch{false};
 bool silent = false;
@@ -101,6 +103,7 @@ constexpr int CORRECTION_SIZE = 1 << 14, CORRECTION_GRAIN = 256, CORRECTION_MAX 
 
 struct Node { int depth, ply; bool pvNode, improving, noisyTT; };
 struct TriedMoves { Move quiets[256], captures[256]; int quietCount = 0, captureCount = 0; };
+struct PvLine { int score = 0, length = 0; Move moves[MAX_PLY]; };
 
 struct Searcher {
     int threadId = 0;
@@ -124,6 +127,8 @@ struct Searcher {
     int nonPawnCorrection[2][2][CORRECTION_SIZE];
     int pieceCorrection[2][2][CORRECTION_SIZE];
     int cutoffCount[MAX_PLY + 2];
+    Move rootSkip[256];
+    int rootSkipCount = 0;
     int16_t continuationCorrection[12][64][12][64];
 
     void clearHistory() { memset(butterfly, 0, sizeof(butterfly)); memset(continuationHistory, 0, sizeof(continuationHistory)); memset(captureHistory, 0, sizeof(captureHistory)); memset(correction, 0, sizeof(correction)); memset(nonPawnCorrection, 0, sizeof(nonPawnCorrection)); memset(pieceCorrection, 0, sizeof(pieceCorrection)); memset(continuationCorrection, 0, sizeof(continuationCorrection)); }
@@ -542,6 +547,7 @@ struct Searcher {
             Move move = i < hashFirst ? moves.list[0] : pickNext(moves, i);
             if (move == excludedMove) continue;
             if (!ply && !limits.searchMoves.empty() && std::find(limits.searchMoves.begin(), limits.searchMoves.end(), move) == limits.searchMoves.end()) continue;
+            if (!ply && std::find(rootSkip, rootSkip + rootSkipCount, move) != rootSkip + rootSkipCount) continue;
             bool quiet = pos.captured(move) < 0 && !movePromo(move);
             int historyScore = quiet ? quietScore(pos, move, ply) : 0;
             if (!pvNode && !inCheck && legal && best > -MATE_BOUND) {
@@ -626,6 +632,55 @@ struct Searcher {
     }
 
     /**
+     * Searches the root to a depth inside an aspiration window that widens until the score fits.
+     * @param depth (int) depth
+     * @param center (int) score the window is centred on
+     * @return (int) root score, the principal variation in pvTable[0]
+     */
+    int searchRoot(int depth, int center) {
+        int delta = tuned(T_ASPIRATION), alpha = -INF, beta = INF, result;
+        if (depth >= 5) { alpha = std::max(-INF, center - delta); beta = std::min(INF, center + delta); }
+        for (;;) {
+            result = negamax(root, alpha, beta, depth, 0, true);
+            if (stopFlag) break;
+            if (result <= alpha) { beta = (alpha + beta) / 2; alpha = std::max(-INF, result - delta); }
+            else if (result >= beta) beta = std::min(INF, result + delta);
+            else break;
+            delta += delta / 2;
+        }
+        return result;
+    }
+
+    /**
+     * Searches the next best root moves after the first line, sorts all lines and reports them when the depth completes.
+     * @param depth (int) depth
+     * @param firstScore (int) score of the first line, whose PV is in pvTable[0]
+     * @param pvLines (std::vector<PvLine>&) lines from the last completed depth, replaced by this depth's
+     * @param best (Move&) best move, set to the top line
+     * @param score (int&) best score, set to the top line
+     */
+    void searchMoreLines(int depth, int firstScore, std::vector<PvLine> &pvLines, Move &best, int &score) {
+        std::vector<PvLine> found(1);
+        auto keep = [&](PvLine &line, int lineScore) { line.score = lineScore; line.length = pvLength[0]; std::copy(pvTable[0], pvTable[0] + pvLength[0], line.moves); };
+        keep(found[0], firstScore);
+        for (int i = 1; i < (int)pvLines.size() && found.back().length; i++) {
+            rootSkip[rootSkipCount++] = found.back().moves[0];
+            int result = searchRoot(depth, pvLines[i].length ? pvLines[i].score : firstScore);
+            if (stopFlag || !pvLength[0]) break;
+            found.emplace_back();
+            keep(found.back(), result);
+        }
+        rootSkipCount = 0;
+        if (stopFlag) return;
+        std::stable_sort(found.begin(), found.end(), [](const PvLine &a, const PvLine &b) { return a.score > b.score; });
+        for (int i = 0; i < (int)found.size(); i++) {
+            pvLines[i] = found[i];
+            if (!silent) report(depth, found[i].score, i + 1, found[i].moves, found[i].length);
+        }
+        if (found[0].length) { best = found[0].moves[0]; score = found[0].score; }
+    }
+
+    /**
      * Iterative deepening with aspiration windows; helper threads start at staggered depths.
      * @param main (bool) main thread, which reports and enforces the soft limit
      * @return (Move) best move of the last completed iteration
@@ -641,20 +696,14 @@ struct Searcher {
         age(butterfly); age(continuationHistory); age(captureHistory);
         Move best = 0, prevBest = 0;
         int score = 0, prevScore = 0, stability = 0;
+        int lines = main ? std::min(multiPv, rootMoveCount) : 1;
+        std::vector<PvLine> pvLines(std::max(lines, 1));
         for (int depth = 1 + (threadId & 1); depth <= limits.depth; depth++) {
-            int delta = tuned(T_ASPIRATION), alpha = -INF, beta = INF, result;
-            if (depth >= 5) { alpha = std::max(-INF, score - delta); beta = std::min(INF, score + delta); }
-            for (;;) {
-                result = negamax(root, alpha, beta, depth, 0, true);
-                if (stopFlag) break;
-                if (result <= alpha) { beta = (alpha + beta) / 2; alpha = std::max(-INF, result - delta); }
-                else if (result >= beta) beta = std::min(INF, result + delta);
-                else break;
-                delta += delta / 2;
-            }
+            int result = searchRoot(depth, score);
             if (stopFlag && best) break;
             if (!stopFlag || !best) { if (pvLength[0] > 0) best = pvTable[0][0]; score = result; }
-            if (main && !silent) report(depth, score);
+            if (lines > 1 && !stopFlag) searchMoreLines(depth, score, pvLines, best, score);
+            else if (main && !silent) report(depth, score, 0, pvTable[0], pvLength[0]);
             if (stopFlag) break;
             if (main && limits.mate && score >= MATE - 2 * limits.mate + 1) break;
             if (main && limits.soft && msSince(startTime) >= limits.soft * timeScale(best, prevBest, score, prevScore, stability)) break;
@@ -665,7 +714,7 @@ struct Searcher {
         return best;
     }
 
-    void report(int depth, int score);
+    void report(int depth, int score, int line, const Move *pv, int length);
 };
 
 static std::vector<std::unique_ptr<Searcher>> workers;
@@ -695,16 +744,21 @@ static U64 totalTablebaseHits() {
  * Prints a UCI info line for a finished iteration.
  * @param depth (int) depth
  * @param score (int) score from the side to move's view
+ * @param line (int) MultiPV line number, 0 when only one line is searched
+ * @param pv (const Move*) principal variation
+ * @param length (int) moves in the principal variation
  */
-void Searcher::report(int depth, int score) {
+void Searcher::report(int depth, int score, int line, const Move *pv, int length) {
     U64 total = totalNodes();
     long long elapsed = msSince(startTime);
     if (rootInTablebase && std::abs(score) < TB_WIN_BOUND) score = rootTablebaseScore;
-    std::cout << "info depth " << depth << " score ";
+    std::cout << "info depth " << depth;
+    if (line) std::cout << " multipv " << line;
+    std::cout << " score ";
     if (std::abs(score) >= MATE_BOUND) std::cout << "mate " << (score > 0 ? (MATE - score + 1) / 2 : -(MATE + score) / 2);
     else std::cout << "cp " << score;
     std::cout << " nodes " << total << " nps " << total * 1000 / elapsed << " tbhits " << totalTablebaseHits() << " time " << elapsed << " hashfull " << transpositionTable.hashfull() << " pv";
-    for (int i = 0; i < pvLength[0]; i++) std::cout << ' ' << moveToUci(pvTable[0][i]);
+    for (int i = 0; i < length; i++) std::cout << ' ' << moveToUci(pv[i]);
     std::cout << std::endl;
 }
 /**
@@ -742,6 +796,10 @@ Move runSearch(const Game &game, bool print) {
     ensureWorkers();
     transpositionTable.age();
     filterTablebaseRoot(game.pos);
+    MoveList rootMoves = legalMoves(game.pos);
+    rootMoveCount = 0;
+    for (int i = 0; i < rootMoves.size; i++)
+        rootMoveCount += limits.searchMoves.empty() || std::find(limits.searchMoves.begin(), limits.searchMoves.end(), rootMoves.list[i]) != limits.searchMoves.end();
     for (auto &worker : workers) {
         worker->root = game.pos;
         worker->keyCount = 0;

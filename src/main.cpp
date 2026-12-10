@@ -65,6 +65,7 @@ static void setOption(std::istringstream &args) {
     catch (const std::exception &) { std::cout << "info string bad value '" << value << "' for option " << name << std::endl; return; }
     if (name == "Hash") transpositionTable.resize(std::clamp(number, 1, 65536));
     else if (name == "Threads") numThreads = std::clamp(number, 1, 256);
+    else if (name == "MultiPV") multiPv = std::clamp(number, 1, 256);
     else if (name == "Move Overhead") moveOverhead = std::clamp(number, 0, 5000);
     else if (name == "SyzygyProbeDepth") syzygyProbeDepth = std::clamp(number, 1, 100);
     else if (name == "SyzygyProbeLimit") syzygyProbeLimit = std::clamp(number, 0, 7);
@@ -211,6 +212,7 @@ int main(int argc, char **argv) {
             std::cout << "id name Bilota\nid author the Bilota authors\n"
                       << "option name Hash type spin default 64 min 1 max 65536\n"
                       << "option name Threads type spin default 1 min 1 max 256\n"
+                      << "option name MultiPV type spin default 1 min 1 max 256\n"
                       << "option name Move Overhead type spin default 50 min 0 max 5000\n"
                       << "option name Clear Hash type button\n"
                       << "option name SyzygyPath type string default <empty>\n"

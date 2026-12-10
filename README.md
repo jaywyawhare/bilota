@@ -80,6 +80,7 @@ Extra commands: `go perft <depth>`, `eval`, `bench`.
 |---|---|---|
 | Hash | 64 | transposition table size in MiB |
 | Threads | 1 | search threads |
+| MultiPV | 1 | best lines to report, each with `multipv N` |
 | Move Overhead | 50 | ms kept back per move for GUI and network lag |
 | SyzygyPath | `<empty>` | folders holding Syzygy `.rtbw` and `.rtbz` files, joined by `:` (or `;`) |
 | SyzygyProbeDepth | 1 | least remaining depth at which search probes the tables |

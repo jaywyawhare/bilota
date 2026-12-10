@@ -128,7 +128,7 @@ In test order. Each is one SPRT; the first three shared one run to save machine 
 
 ### UCI and features
 
-- [ ] MultiPV
+- [x] MultiPV
 - [ ] Chess960 (castling as king takes rook, `UCI_Chess960`)
 - [ ] `UCI_LimitStrength` and `UCI_Elo` for weaker play
 - [x] `go nodes`, `go mate`, `searchmoves`

@@ -14,7 +14,7 @@ extern std::atomic<bool> stopFlag;
 extern long long moveOverhead;
 extern std::atomic<bool> infiniteSearch;
 extern bool silent;
-extern int numThreads;
+extern int numThreads, multiPv;
 
 struct Tunable { const char *name; int value, min, max; };
 enum {
