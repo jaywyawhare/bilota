@@ -1,4 +1,9 @@
-<h1 align="center">Bilota</h1>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/bilota-banner-dark.png">
+    <img alt="Bilota, a UCI chess engine in C++20" src="assets/brand/bilota-banner-light.png" width="100%">
+  </picture>
+</p>
 
 <p align="center">
   <b>A ~2900 Elo UCI chess engine in C++20, with a hand-written evaluation and no dependencies.</b><br/>
