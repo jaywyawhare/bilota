@@ -8,6 +8,7 @@
 #include "evaluation.h"
 #include "search.h"
 #include "self_test.h"
+#include "syzygy.h"
 #include "transposition_table.h"
 
 Game game;
@@ -54,12 +55,20 @@ static void setOption(std::istringstream &args) {
     size_t from = rest.find("name "), at = rest.find(" value ");
     std::string name = from == std::string::npos ? "" : rest.substr(from + 5, at - from - 5), value = at == std::string::npos ? "" : rest.substr(at + 7);
     if (name == "Clear Hash") { transpositionTable.clear(); clearSearch(); return; }
+    if (name == "Syzygy50MoveRule") { syzygy50MoveRule = value != "false"; return; }
+    if (name == "SyzygyPath") {
+        int found = initTablebases(value == "<empty>" ? "" : value);
+        if (value != "<empty>" && !value.empty()) std::cout << "info string found " << found << " tablebases, up to " << tablebasePieces << " pieces" << std::endl;
+        return;
+    }
     int number;
     try { number = std::stoi(value); }
     catch (const std::exception &) { std::cout << "info string bad value '" << value << "' for option " << name << std::endl; return; }
     if (name == "Hash") transpositionTable.resize(std::clamp(number, 1, 65536));
     else if (name == "Threads") numThreads = std::clamp(number, 1, 256);
     else if (name == "Move Overhead") moveOverhead = std::clamp(number, 0, 5000);
+    else if (name == "SyzygyProbeDepth") syzygyProbeDepth = std::clamp(number, 1, 100);
+    else if (name == "SyzygyProbeLimit") syzygyProbeLimit = std::clamp(number, 0, 7);
     else {
         for (auto &tunable : TUNE)
             if (name == tunable.name) { tunable.value = std::clamp(number, tunable.min, tunable.max); initReductions(); return; }
@@ -203,7 +212,11 @@ int main(int argc, char **argv) {
                       << "option name Hash type spin default 64 min 1 max 65536\n"
                       << "option name Threads type spin default 1 min 1 max 256\n"
                       << "option name Move Overhead type spin default 50 min 0 max 5000\n"
-                      << "option name Clear Hash type button\n";
+                      << "option name Clear Hash type button\n"
+                      << "option name SyzygyPath type string default <empty>\n"
+                      << "option name SyzygyProbeDepth type spin default 1 min 1 max 100\n"
+                      << "option name Syzygy50MoveRule type check default true\n"
+                      << "option name SyzygyProbeLimit type spin default 7 min 0 max 7\n";
             for (auto &tunable : TUNE) std::cout << "option name " << tunable.name << " type spin default " << tunable.value << " min " << tunable.min << " max " << tunable.max << '\n';
             std::cout << "uciok" << std::endl;
         } else if (command == "isready") std::cout << "readyok" << std::endl;
