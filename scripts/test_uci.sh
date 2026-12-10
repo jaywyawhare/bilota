@@ -50,9 +50,13 @@ rm -f "$ponder_log" "$ponder_log.before"
 port=$((20000 + RANDOM % 20000))
 "$engine" listen "$port" 2>/dev/null &
 server=$!
-sleep 0.5
 tcp_out=""
-if exec 3<>"/dev/tcp/127.0.0.1/$port"; then
+connected=0
+for _ in $(seq 50); do
+  if exec 3<>"/dev/tcp/127.0.0.1/$port"; then connected=1; break; fi 2>/dev/null
+  sleep 0.2
+done
+if [[ $connected == 1 ]]; then
   printf 'uci\nquit\n' >&3
   while IFS= read -r -t 5 reply <&3; do tcp_out+="$reply"$'\n'; done
   exec 3<&-
