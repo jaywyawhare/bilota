@@ -638,21 +638,24 @@ struct Searcher {
     }
 
     /**
-     * Soft-limit multiplier from best-move stability, score drop and the best move's share of nodes.
+     * Soft-limit multiplier from best-move stability, score drop, the best move's share of nodes and the gap between score and static eval.
      * @param best (Move) best move of this iteration
      * @param prevBest (Move) best move of the previous iteration
      * @param score (int) score of this iteration
      * @param prevScore (int) score of the previous iteration
      * @param stability (int&) iterations the best move has held, updated
+     * @param depth (int) depth just completed
+     * @param rootEval (int) corrected static eval of the root, -INF in check
      * @return (double) multiplier, 1 when scaling is off
      */
-    double timeScale(Move best, Move prevBest, int score, int prevScore, int &stability) {
+    double timeScale(Move best, Move prevBest, int score, int prevScore, int &stability, int depth, int rootEval) {
         static const double STABILITY[5] = {2.5, 1.2, 0.9, 0.8, 0.75};
         stability = best == prevBest ? std::min(stability + 1, 4) : 0;
         if (!limits.scale) return 1.0;
         double drop = prevBest ? std::clamp(1.0 + (prevScore - score) / 100.0, 1.0, 1.5) : 1.0;
         double share = (double)rootNodes[moveFrom(best)][moveTo(best)] / std::max<U64>(1, nodes.load(std::memory_order_relaxed));
-        return STABILITY[stability] * drop * std::max(0.5, (1.5 - share) * 1.35);
+        double complexity = rootEval == -INF || std::abs(score) >= MATE_BOUND ? 125 : std::min(std::abs(score - rootEval) * std::log(depth), 250.0);
+        return STABILITY[stability] * drop * std::max(0.5, (1.5 - share) * 1.35) * (0.7 + 0.5 * complexity / 250);
     }
 
     /**
@@ -720,7 +723,7 @@ struct Searcher {
         memset(rootNodes, 0, sizeof(rootNodes));
         age(butterfly); age(continuationHistory); age(captureHistory);
         Move best = 0, prevBest = 0;
-        int score = 0, prevScore = 0, stability = 0;
+        int score = 0, prevScore = 0, stability = 0, rootEval = root.inCheck() ? -INF : corrected(root, 0, evaluate(root, pawnTable));
         lastLines.clear();
         ponderMove = 0;
         int lines = main ? std::min(strengthElo ? std::max(multiPv, 4) : multiPv, rootMoveCount) : 1;
@@ -736,7 +739,7 @@ struct Searcher {
             else if (main && !silent) report(depth, score, 0, pvTable[0], pvLength[0]);
             if (stopFlag) break;
             if (main && limits.mate && score >= MATE - 2 * limits.mate + 1) break;
-            if (main && limits.soft && !pondering && msSinceLimitStart() >= limits.soft * timeScale(best, prevBest, score, prevScore, stability)) break;
+            if (main && limits.soft && !pondering && msSinceLimitStart() >= limits.soft * timeScale(best, prevBest, score, prevScore, stability, depth, rootEval)) break;
             prevBest = best;
             prevScore = score;
         }
