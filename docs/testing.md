@@ -10,7 +10,7 @@ make debug              # make test and bench under ASan and UBSan
 
 The UCI checks cover the handshake, options, mate in one, stalemate, the fifty-move rule and perpetual check. The self-tests (`./bilota selftest`) check that mirrored positions evaluate the same, that the incremental hash, piece-square sums and phase match a full recount over 2000 random moves, a table of static exchange results, and a transposition table round trip. The stress test fails on any crash, disconnect or illegal move.
 
-With tablebase files, `BILOTA_SYZYGY=/path/to/syzygy make test` (or `make debug`) adds tablebase checks: known positions (KQvK, KRvKR, KBNvK, KPvK wins and draws, a KRPvKR win, an en passant win, a cursed win and a blessed loss), 30000 random positions whose WDL and DTZ must match one ply of play over their children, 100 won positions played to mate by the root probe with DTZ falling each ply, and six won endgames the engine must mate at 30 ms a move. `./bilota selftest <path>` runs the same checks.
+With tablebase files, `BILOTA_SYZYGY=/path/to/syzygy make test` (or `make debug`) adds tablebase checks: known positions (KQvK, KRvKR, KBNvK, KPvK wins and draws, a KRPvKR win, an en passant win, a cursed win and a blessed loss), 30000 random positions whose WDL and DTZ must match one ply of play over their children, 100 won positions played to mate within the fifty-move rule with the winner always taking the slowest move the root probe keeps, and six won endgames the engine must mate at 30 ms a move. `./bilota selftest <path>` runs the same checks.
 
 ## Bench
 

@@ -19,6 +19,7 @@ static Clock::time_point startTime;
 static SearchLimits limits;
 static bool rootInTablebase = false;
 static int rootTablebaseScore = 0;
+static Move rootTablebaseMove = 0;
 long long moveOverhead = 50;
 std::atomic<bool> infiniteSearch{false};
 bool silent = false;
@@ -648,6 +649,7 @@ struct Searcher {
             prevBest = best;
             prevScore = score;
         }
+        if (rootInTablebase && rootTablebaseScore == TB_WIN_SCORE && score < MATE_BOUND) best = rootTablebaseMove;
         return best;
     }
 
@@ -702,7 +704,7 @@ static void ensureWorkers() {
 }
 
 /**
- * Narrows the root moves to those that keep the tablebase result and sets the score to report.
+ * Narrows the root moves to those that keep the tablebase result and sets the score to report and the fastest winning move.
  * @param pos (const Position&) root position
  */
 static void filterTablebaseRoot(const Position &pos) {
@@ -715,6 +717,7 @@ static void filterTablebaseRoot(const Position &pos) {
         if (limits.searchMoves.empty() || std::find(limits.searchMoves.begin(), limits.searchMoves.end(), kept.list[i]) != limits.searchMoves.end()) moves.push_back(kept.list[i]);
     if (moves.empty()) { rootInTablebase = false; return; }
     limits.searchMoves = moves;
+    rootTablebaseMove = moves[0];
 }
 
 /**

@@ -303,7 +303,7 @@ static void testTablebaseConsistency(int samples, const std::vector<std::string>
 }
 
 /**
- * Plays both sides by the root probe from pseudo-random won positions and checks that DTZ falls each ply and the win ends in mate within the fifty-move rule.
+ * Plays the slowest kept winning move against the best defence from pseudo-random won positions and checks the win ends in mate within the fifty-move rule.
  * @param lines (int) lines to play
  */
 static void testTablebaseLines(int lines) {
@@ -323,16 +323,23 @@ static void testTablebaseLines(int lines) {
             ok = probeDtz(pos, dtz) && probeRoot(pos, kept, score) && kept.size && score == (pos.side == winner ? TB_WIN_SCORE : -TB_WIN_SCORE);
             if (!ok) break;
             Position child = pos;
-            child.make(kept.list[0]);
             int childDtz = 0;
+            for (int i = 0; i < kept.size && ok; i++) {
+                Position next = pos;
+                next.make(kept.list[i]);
+                int nextDtz = 0;
+                if (hasNoMoves(next)) { if (!i || pos.side != winner) { child = next; childDtz = 0; } continue; }
+                ok = probeDtz(next, nextDtz) && signOf(nextDtz) == -signOf(dtz);
+                if (ok && (!i || (pos.side == winner && std::abs(nextDtz) > std::abs(childDtz)))) { child = next; childDtz = nextDtz; }
+            }
+            if (!ok) break;
             if (hasNoMoves(child)) { mated = child.inCheck() && pos.side == winner; ok = mated; break; }
-            ok = probeDtz(child, childDtz) && child.halfmoves < 100 && signOf(childDtz) == -signOf(dtz) &&
-                 (child.halfmoves == 0 ? pos.side != winner || dtz == 1 : std::abs(childDtz) <= std::abs(dtz));
+            ok = child.halfmoves + std::abs(childDtz) <= 100;
             pos = child;
         }
         if (!ok || !mated) { failed++; if (where.empty()) where = "line " + std::to_string(line) + " at dtz " + std::to_string(dtz); }
     }
-    report("tablebase root probe converts " + std::to_string(played) + " won positions to mate, DTZ falling each ply (" + std::to_string(plies) + " plies)", !failed && played == lines, std::to_string(failed) + " failed " + where);
+    report("tablebase root probe converts " + std::to_string(played) + " won positions to mate by the slowest kept move (" + std::to_string(plies) + " plies)", !failed && played == lines, std::to_string(failed) + " failed " + where);
 }
 
 /**

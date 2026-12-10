@@ -81,7 +81,7 @@ Extra commands: `go perft <depth>`, `eval`, `bench`.
 | Syzygy50MoveRule | true | treat wins and losses the fifty-move rule spoils as draws |
 | SyzygyProbeLimit | 7 | most pieces a position may have to be probed; 0 turns probing off |
 
-With `SyzygyPath` set, Bilota keeps only the root moves that hold the tablebase result, plays the fastest conversion when winning, and reports `tbhits`. Without DTZ (`.rtbz`) files it still filters root moves by WDL.
+With `SyzygyPath` set, Bilota keeps only the root moves that hold the tablebase result and reports `tbhits`. When winning it searches every move that still wins with a ply to spare under the fifty-move rule, plays a mate when the search finds one, and otherwise plays the fastest conversion. Without DTZ (`.rtbz`) files it still filters root moves by WDL.
 
 The engine also lists about 20 search constants (`Razor`, `RfpMargin`, ...). They exist for tuning; leave them at their defaults for play.
 

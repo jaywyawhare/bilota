@@ -645,9 +645,9 @@ static int rootRank(int dtz, int halfmoves) {
 }
 
 /**
- * Keeps the root moves that preserve the tablebase result, the fastest progress when winning; falls back to WDL when DTZ files are missing.
+ * Keeps the root moves that preserve the tablebase result, every move that still wins with a ply to spare under the fifty-move rule when winning; falls back to WDL when DTZ files are missing.
  * @param pos (const Position&) root position without castling rights
- * @param moves (MoveList&) receives the moves to search
+ * @param moves (MoveList&) receives the moves to search, the fastest first
  * @param score (int&) score to report: TB_WIN_SCORE or its negation, a small value for results the fifty-move rule spoils, or 0
  * @return (bool) true when the tables cover every root move
  */
@@ -679,6 +679,8 @@ bool probeRoot(const Position &pos, MoveList &moves, int &score) {
     moves.size = 0;
     for (int i = 0; i < legal.size; i++)
         if (ranks[i] == bestRank) moves.add(legal.list[i]);
+    for (int i = 0; i < legal.size; i++)
+        if (ranks[i] != bestRank && useDtz && bestRank >= winBound && ranks[i] >= 2901 + pos.halfmoves) moves.add(legal.list[i]);
     score = bestRank >= winBound ? TB_WIN_SCORE : bestRank <= -winBound ? -TB_WIN_SCORE : signOf(bestRank);
     return true;
 }
