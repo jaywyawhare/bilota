@@ -11,11 +11,14 @@
 #include <vector>
 
 #include "evaluation.h"
+#include "syzygy.h"
 #include "transposition_table.h"
 
 std::atomic<bool> stopFlag{false};
 static Clock::time_point startTime;
 static SearchLimits limits;
+static bool rootInTablebase = false;
+static int rootTablebaseScore = 0;
 long long moveOverhead = 50;
 std::atomic<bool> infiniteSearch{false};
 bool silent = false;
@@ -113,7 +116,7 @@ struct Searcher {
     Move quietStack[MAX_PLY + 2];
     Move pvTable[MAX_PLY][MAX_PLY];
     int pvLength[MAX_PLY];
-    std::atomic<U64> nodes{0};
+    std::atomic<U64> nodes{0}, tablebaseHits{0};
     U64 rootNodes[64][64];
     PawnEntry pawnTable[PAWN_TABLE_SIZE];
     int correction[2][CORRECTION_SIZE];
@@ -271,8 +274,8 @@ struct Searcher {
         std::swap(moves.list[i], moves.list[best]); std::swap(moves.score[i], moves.score[best]);
         return moves.list[i];
     }
-    static int toTT(int score, int ply) { return score >= MATE_BOUND ? score + ply : score <= -MATE_BOUND ? score - ply : score; }
-    static int fromTT(int score, int ply) { return score >= MATE_BOUND ? score - ply : score <= -MATE_BOUND ? score + ply : score; }
+    static int toTT(int score, int ply) { return score >= TB_WIN_BOUND ? score + ply : score <= -TB_WIN_BOUND ? score - ply : score; }
+    static int fromTT(int score, int ply) { return score >= TB_WIN_BOUND ? score - ply : score <= -TB_WIN_BOUND ? score + ply : score; }
     /**
      * Whether a stored bound proves the score outside the window.
      * @param flag (int) bound type
@@ -420,6 +423,19 @@ struct Searcher {
     }
 
     /**
+     * Score and bound for a tablebase result at a node: wins and losses just inside the mate band, fifty-move spoiled results next to a draw.
+     * @param wdl (int) TB_LOSS to TB_WIN for the side to move
+     * @param ply (int) distance from root
+     * @param score (int&) receives the score
+     * @param flag (int&) receives the bound type
+     */
+    static void tablebaseScore(int wdl, int ply, int &score, int &flag) {
+        if (!syzygy50MoveRule) wdl = wdl > 0 ? TB_WIN : wdl < 0 ? TB_LOSS : TB_DRAW;
+        score = wdl == TB_WIN ? TB_WIN_SCORE - ply : wdl == TB_LOSS ? -TB_WIN_SCORE + ply : wdl;
+        flag = wdl == TB_WIN ? BOUND_LOWER : wdl == TB_LOSS ? BOUND_UPPER : BOUND_EXACT;
+    }
+
+    /**
      * Principal variation search with TT, razoring, null move, RFP, ProbCut, LMP, futility, SEE pruning, singular extensions and LMR.
      * @param pos (const Position&) position
      * @param alpha (int) lower bound
@@ -458,6 +474,22 @@ struct Searcher {
             return ttScore;
         }
 
+        int tablebaseFloor = -INF, tablebaseCeiling = INF;
+        if (ply && tablebasePieces && !excludedMove && pos.halfmoves == 0 && !pos.castleRights && depth >= syzygyProbeDepth &&
+            popCount(pos.allPieces()) <= std::min(tablebasePieces, syzygyProbeLimit)) {
+            int wdl, score, flag;
+            if (probeWdl(pos, wdl)) {
+                tablebaseHits.fetch_add(1, std::memory_order_relaxed);
+                tablebaseScore(wdl, ply, score, flag);
+                if (ttCuts(flag, score, alpha, beta)) {
+                    transpositionTable.store(pos.key, 0, toTT(score, ply), -INF, std::min(depth + 6, MAX_PLY - 1), flag);
+                    return score;
+                }
+                if (pvNode && flag == BOUND_LOWER) { tablebaseFloor = score; alpha = std::max(alpha, score); }
+                if (pvNode && flag == BOUND_UPPER) tablebaseCeiling = score;
+            }
+        }
+
         int rawEval = inCheck ? -INF : hit && ttEval > -INF ? ttEval : evaluate(pos, pawnTable);
         int staticEval = inCheck ? -INF : corrected(pos, ply, rawEval);
         evalStack[ply] = staticEval;
@@ -491,7 +523,7 @@ struct Searcher {
         scoreMoves(pos, moves, ttMove, ply);
         TriedMoves tried;
         cutoffCount[ply + 1] = 0;
-        int best = -INF, legal = 0, originalAlpha = alpha;
+        int best = tablebaseFloor, legal = 0, originalAlpha = alpha;
         Move bestMove = 0;
         for (int i = 0; i < moves.size; i++) {
             Move move = pickNext(moves, i);
@@ -553,9 +585,10 @@ struct Searcher {
             }
         }
         if (!legal) return excludedMove ? alpha : inCheck ? -MATE + ply : 0;
+        best = std::min(best, tablebaseCeiling);
         int flag = best >= beta ? BOUND_LOWER : alpha > originalAlpha ? BOUND_EXACT : BOUND_UPPER;
         if (!excludedMove) transpositionTable.store(pos.key, bestMove, toTT(best, ply), rawEval, depth, flag);
-        if (!inCheck && !excludedMove && (!bestMove || pos.captured(bestMove) < 0) && std::abs(best) < MATE_BOUND &&
+        if (!inCheck && !excludedMove && (!bestMove || pos.captured(bestMove) < 0) && std::abs(best) < TB_WIN_BOUND &&
             !(flag == BOUND_LOWER && best <= staticEval) && !(flag == BOUND_UPPER && best >= staticEval))
             updateCorrection(pos, ply, best - staticEval, depth);
         return best;
@@ -586,6 +619,7 @@ struct Searcher {
      */
     Move iterate(bool main) {
         nodes = 0;
+        tablebaseHits = 0;
         memset(killers, 0, sizeof(killers));
         memset(excluded, 0, sizeof(excluded));
         stackPiece[0] = stackPiece[1] = EMPTY;
@@ -634,6 +668,16 @@ U64 totalNodes() {
 }
 
 /**
+ * Sums successful tablebase probes over all threads.
+ * @return (U64) probe count
+ */
+static U64 totalTablebaseHits() {
+    U64 count = 0;
+    for (auto &worker : workers) count += worker->tablebaseHits.load(std::memory_order_relaxed);
+    return count;
+}
+
+/**
  * Prints a UCI info line for a finished iteration.
  * @param depth (int) depth
  * @param score (int) score from the side to move's view
@@ -641,10 +685,11 @@ U64 totalNodes() {
 void Searcher::report(int depth, int score) {
     U64 total = totalNodes();
     long long elapsed = msSince(startTime);
+    if (rootInTablebase && std::abs(score) < TB_WIN_BOUND) score = rootTablebaseScore;
     std::cout << "info depth " << depth << " score ";
     if (std::abs(score) >= MATE_BOUND) std::cout << "mate " << (score > 0 ? (MATE - score + 1) / 2 : -(MATE + score) / 2);
     else std::cout << "cp " << score;
-    std::cout << " nodes " << total << " nps " << total * 1000 / elapsed << " time " << elapsed << " hashfull " << transpositionTable.hashfull() << " pv";
+    std::cout << " nodes " << total << " nps " << total * 1000 / elapsed << " tbhits " << totalTablebaseHits() << " time " << elapsed << " hashfull " << transpositionTable.hashfull() << " pv";
     for (int i = 0; i < pvLength[0]; i++) std::cout << ' ' << moveToUci(pvTable[0][i]);
     std::cout << std::endl;
 }
@@ -657,6 +702,22 @@ static void ensureWorkers() {
 }
 
 /**
+ * Narrows the root moves to those that keep the tablebase result and sets the score to report.
+ * @param pos (const Position&) root position
+ */
+static void filterTablebaseRoot(const Position &pos) {
+    MoveList kept;
+    rootInTablebase = tablebasePieces && !pos.castleRights && popCount(pos.allPieces()) <= std::min(tablebasePieces, syzygyProbeLimit) &&
+                      probeRoot(pos, kept, rootTablebaseScore);
+    if (!rootInTablebase) return;
+    std::vector<Move> moves;
+    for (int i = 0; i < kept.size; i++)
+        if (limits.searchMoves.empty() || std::find(limits.searchMoves.begin(), limits.searchMoves.end(), kept.list[i]) != limits.searchMoves.end()) moves.push_back(kept.list[i]);
+    if (moves.empty()) { rootInTablebase = false; return; }
+    limits.searchMoves = moves;
+}
+
+/**
  * Runs a Lazy SMP search on a game position under the current limits.
  * @param game (const Game&) position and move history
  * @param print (bool) print the bestmove line
@@ -665,6 +726,7 @@ static void ensureWorkers() {
 Move runSearch(const Game &game, bool print) {
     ensureWorkers();
     transpositionTable.age();
+    filterTablebaseRoot(game.pos);
     for (auto &worker : workers) {
         worker->root = game.pos;
         worker->keyCount = 0;
