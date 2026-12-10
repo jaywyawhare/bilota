@@ -263,6 +263,17 @@ struct Searcher {
         }
     }
     /**
+     * Swaps the hash move into the first slot so it is searched before the other moves are scored.
+     * @param moves (MoveList&) generated moves
+     * @param ttMove (Move) move from the transposition table
+     * @return (int) 1 when the hash move is in the list, else 0
+     */
+    static int hashMoveFirst(MoveList &moves, Move ttMove) {
+        for (int i = 0; ttMove && i < moves.size; i++)
+            if (moves.list[i] == ttMove) { std::swap(moves.list[0], moves.list[i]); moves.score[0] = 10000000; return 1; }
+        return 0;
+    }
+    /**
      * Moves the best-scored remaining move into slot i.
      * @param moves (MoveList&) scored moves
      * @param i (int) next slot
@@ -521,13 +532,14 @@ struct Searcher {
         Node node{depth, ply, pvNode, improving, ttMove && (pos.captured(ttMove) >= 0 || movePromo(ttMove))};
 
         MoveList moves; pos.generate(moves, false);
-        scoreMoves(pos, moves, ttMove, ply);
+        int hashFirst = hashMoveFirst(moves, ttMove);
         TriedMoves tried;
         cutoffCount[ply + 1] = 0;
         int best = tablebaseFloor, legal = 0, originalAlpha = alpha;
         Move bestMove = 0;
         for (int i = 0; i < moves.size; i++) {
-            Move move = pickNext(moves, i);
+            if (i == hashFirst) scoreMoves(pos, moves, ttMove, ply);
+            Move move = i < hashFirst ? moves.list[0] : pickNext(moves, i);
             if (move == excludedMove) continue;
             if (!ply && !limits.searchMoves.empty() && std::find(limits.searchMoves.begin(), limits.searchMoves.end(), move) == limits.searchMoves.end()) continue;
             bool quiet = pos.captured(move) < 0 && !movePromo(move);
