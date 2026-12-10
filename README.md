@@ -76,6 +76,12 @@ Extra commands: `go perft <depth>`, `eval`, `bench`.
 | Hash | 64 | transposition table size in MiB |
 | Threads | 1 | search threads |
 | Move Overhead | 50 | ms kept back per move for GUI and network lag |
+| SyzygyPath | `<empty>` | folders holding Syzygy `.rtbw` and `.rtbz` files, joined by `:` (or `;`) |
+| SyzygyProbeDepth | 1 | least remaining depth at which search probes the tables |
+| Syzygy50MoveRule | true | treat wins and losses the fifty-move rule spoils as draws |
+| SyzygyProbeLimit | 7 | most pieces a position may have to be probed; 0 turns probing off |
+
+With `SyzygyPath` set, Bilota keeps only the root moves that hold the tablebase result, plays the fastest conversion when winning, and reports `tbhits`. Without DTZ (`.rtbz`) files it still filters root moves by WDL.
 
 The engine also lists about 20 search constants (`Razor`, `RfpMargin`, ...). They exist for tuning; leave them at their defaults for play.
 

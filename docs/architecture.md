@@ -1,6 +1,6 @@
 # Architecture
 
-Bilota reads UCI commands, searches the position with a multithreaded principal variation search, and scores leaves with a tapered hand-written evaluation. The code is six modules with one job each, listed below; the sections after the table walk through the board, search, evaluation, transposition table and time management in that order.
+Bilota reads UCI commands, searches the position with a multithreaded principal variation search, and scores leaves with a tapered hand-written evaluation. The code is seven modules with one job each, listed below; the sections after the table walk through the board, search, evaluation, transposition table, tablebases and time management in that order.
 
 | File | Holds |
 |---|---|
@@ -9,6 +9,7 @@ Bilota reads UCI commands, searches the position with a multithreaded principal 
 | `src/evaluation.*` | eval parameters `PARAMS`, `evaluate`, pawn hash entries |
 | `src/transposition_table.*` | transposition table |
 | `src/search.*` | time limits, tunables, `Searcher`, Lazy SMP |
+| `src/syzygy.*` | Syzygy tablebase prober: WDL, DTZ, root move filter |
 | `src/main.cpp` | UCI loop, bench, trace, params |
 | `src/self_test.*` | eval symmetry, incremental state, SEE and transposition table checks |
 
@@ -63,6 +64,15 @@ Terms:
 ## Transposition table
 
 Buckets of four 16-byte entries. Each entry stores the key XOR the data, so a torn write from another thread never reads as a hit. Data holds the move, score, depth, bound, static eval and a 5-bit search generation. Replacement goes to the same position first, otherwise to the shallowest and oldest slot.
+
+## Tablebases
+
+`SyzygyPath` lists folders of Syzygy files. `initTablebases` only records which tables exist; each file is memory-mapped the first time a thread probes it, once, behind a `std::once_flag`.
+
+- `probeWdl` gives win, cursed win, draw, blessed loss or loss. It searches captures first, since tables hold no en passant and may store any value where a capture is best.
+- `probeDtz` gives the plies to the next capture or pawn move, searching one ply when a file only stores the other side to move.
+- In `negamax`, a non-root node right after a capture or pawn move, with no castling rights and few enough pieces, is probed. Wins and losses score `TB_WIN_SCORE` less the ply, below the mate band; draws cut at once, wins and losses only when the bound allows.
+- At the root, `probeRoot` keeps the moves that hold the best result, the lowest DTZ among wins, so the engine converts within the fifty-move rule. Without DTZ files it ranks root moves by WDL only.
 
 ## Time
 

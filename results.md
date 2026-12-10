@@ -50,3 +50,4 @@ Every SPRT run appends a row here (`scripts/compare_versions.sh`). The rows belo
 | 2026-12-10 | egscale | Apply the endgame scale to the endgame score only | R9 | 2+0.02 | [0, 5] | 1.11 +/- 7.14 | 2502 | stopped, no gain |
 | 2026-12-10 | lmrcont | Update continuation history after a reduced move re-search | R9 | 2+0.02 | [0, 5] | 3.75 +/- 5.59 | 5008 | stopped, no clear gain |
 | 2026-12-10 | failow | Reward the opponent quiet move when this node fails low | R10 | 2+0.02 | [0, 5] | 1.67 +/- 7.96 | 2504 | stopped, no gain |
+| 2026-12-10 | R11 | Syzygy tablebases, 3-4-5 piece files loaded | R10 | 5+0.05 | [0, 5] | 13.25 +/- 6.16 | 2938 | H1 was accepted |

@@ -24,6 +24,7 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 | R8: shallower search after alpha is raised, more reduction after child cutoffs and noisy hash moves, decaying quiet malus (2+0.02) | +12.7 Elo, H1 | |
 | R9: history update on hash-table cutoffs, blended reverse futility score, PV late-move extension (2+0.02) | +7.8 Elo, LLR 2.63 at 6000 games, kept | |
 | R10: reduced-move re-search depth set by the reduced score (2+0.02) | +22.0 Elo, H1 | |
+| R11: Syzygy tablebases with 3-4-5 piece files (5+0.05) | +13.3 Elo, H1 | |
 
 ## Done
 
@@ -53,6 +54,7 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 - [x] UCI reports illegal moves, bad option values and unknown options with `info string` instead of crashing
 - [x] `Node` and `TriedMoves` structs for `lmrReduction` and `onCutoff`; bench unchanged
 - [x] Docs index, architecture rules in AGENTS.md, sample win against Stockfish 3190 in `docs/`
+- [x] Syzygy tablebases: own WDL and DTZ prober, probes in search and a DTZ root filter, four UCI options, `tbhits`; bench unchanged without a path
 
 ## In progress
 
@@ -120,7 +122,7 @@ In test order. Each is one SPRT; the first three shared one run to save machine 
 
 ### Endgame tablebases
 
-- [ ] Syzygy probing (WDL in search, DTZ at root) through Fathom, with `SyzygyPath` option; needs the dependency rule in AGENTS.md lifted first
+- [x] Syzygy probing: own prober, WDL in search, DTZ at root, `SyzygyPath` and related options
 
 ### UCI and features
 
