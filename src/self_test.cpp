@@ -234,7 +234,7 @@ static void randomPosition(const std::string &name, Position &pos) {
 }
 
 /**
- * Checks probed WDL and DTZ of known positions, including en passant and fifty-move spoiled results.
+ * Checks probed WDL and DTZ of known positions the loaded tables cover, including en passant and fifty-move spoiled results.
  */
 static void testTablebasePositions() {
     struct Case { const char *fen; int wdl; };
@@ -251,6 +251,7 @@ static void testTablebasePositions() {
     for (const Case &test : CASES) {
         Position pos;
         pos.setFen(test.fen);
+        if (popCount(pos.allPieces()) > tablebasePieces) continue;
         int wdl = 99, dtz = 0;
         bool passed = probeWdl(pos, wdl) && wdl == test.wdl && probeDtz(pos, dtz) && signOf(dtz) == signOf(wdl) &&
                       (std::abs(dtz) > 100) == (std::abs(wdl) == 1);
@@ -343,7 +344,7 @@ static void testTablebaseLines(int lines) {
 }
 
 /**
- * Plays known won endgames engine against engine at a short movetime and checks the winner mates before the fifty-move rule.
+ * Plays known won endgames the loaded tables cover engine against engine at a short movetime and checks the winner mates before the fifty-move rule.
  */
 static void testTablebaseConversion() {
     static const char *WINS[] = {"8/8/8/4k3/8/8/8/KBN5 w - - 0 1", "8/8/3k4/8/8/8/8/R3K3 w - - 0 1", "4k3/8/8/8/8/8/8/4K2Q w - - 0 1",
@@ -352,6 +353,7 @@ static void testTablebaseConversion() {
     for (const char *fen : WINS) {
         Game game;
         game.set(fen);
+        if (popCount(game.pos.allPieces()) > tablebasePieces) continue;
         int winner = game.pos.side, plies = 0, wdl;
         bool mated = false;
         if (!probeWdl(game.pos, wdl) || wdl != TB_WIN) winner = game.pos.side ^ 1;
