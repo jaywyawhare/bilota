@@ -2,6 +2,9 @@
 
 #include <atomic>
 #include <chrono>
+#include <functional>
+#include <pthread.h>
+#include <utility>
 #include <vector>
 
 #include "position.h"
@@ -35,3 +38,17 @@ void initReductions();
 void clearSearch();
 U64 totalNodes();
 Move runSearch(const Game &game, bool print);
+
+class SearchThread {
+public:
+    SearchThread() = default;
+    explicit SearchThread(std::function<void()> work);
+    SearchThread(SearchThread &&other) noexcept : handle(other.handle), running(std::exchange(other.running, false)) {}
+    SearchThread &operator=(SearchThread &&other) noexcept { handle = other.handle; running = std::exchange(other.running, false); return *this; }
+    bool joinable() const { return running; }
+    void join();
+
+private:
+    pthread_t handle{};
+    bool running = false;
+};

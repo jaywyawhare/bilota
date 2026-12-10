@@ -2,7 +2,6 @@
 #include <iostream>
 #include <sstream>
 #include <string>
-#include <thread>
 #include <vector>
 
 #include "evaluation.h"
@@ -79,9 +78,9 @@ static void setOption(std::istringstream &args) {
 /**
  * Handles the UCI go command: runs perft, or sets time limits and starts the search thread.
  * @param args (std::istringstream&) arguments after "go"
- * @param searchThread (std::thread&) receives the running search
+ * @param searchThread (SearchThread&) receives the running search
  */
-static void go(std::istringstream &args, std::thread &searchThread) {
+static void go(std::istringstream &args, SearchThread &searchThread) {
     std::string token;
     long long wtime = 0, btime = 0, winc = 0, binc = 0, movetime = 0, movestogo = 0;
     int perftDepth = 0;
@@ -116,7 +115,7 @@ static void go(std::istringstream &args, std::thread &searchThread) {
     }
     limits.scale = !movetime && ourTime;
     setLimits(limits);
-    searchThread = std::thread([] { runSearch(game, true); });
+    searchThread = SearchThread([] { runSearch(game, true); });
 }
 
 /**
@@ -201,7 +200,7 @@ int main(int argc, char **argv) {
     if (mode == "trace") { trace(); return 0; }
     if (mode == "params") { dumpParams(); return 0; }
     if (mode == "selftest") return runSelfTests(argc > 2 ? argv[2] : std::getenv("BILOTA_SYZYGY") ? std::getenv("BILOTA_SYZYGY") : "") ? 1 : 0;
-    std::thread searchThread;
+    SearchThread searchThread;
     auto joinSearch = [&] { if (searchThread.joinable()) { stopFlag = true; infiniteSearch = false; searchThread.join(); } };
     std::string line;
     while (std::getline(std::cin, line)) {

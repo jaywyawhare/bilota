@@ -747,7 +747,7 @@ Move runSearch(const Game &game, bool print) {
         worker->keyCount = 0;
         for (U64 key : game.history) worker->keyHistory[worker->keyCount++] = key;
     }
-    std::vector<std::thread> helpers;
+    std::vector<SearchThread> helpers;
     for (int i = 1; i < numThreads; i++) helpers.emplace_back([i] { workers[i]->iterate(false); });
     Move best = workers[0]->iterate(true);
     while (infiniteSearch && !stopFlag) std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -759,6 +759,29 @@ Move runSearch(const Game &game, bool print) {
     }
     if (print) std::cout << "bestmove " << moveToUci(best) << std::endl;
     return best;
+}
+
+/**
+ * Runs work on a thread with a stack deep enough for a full-depth search, or inline when no thread can start.
+ * @param work (std::function<void()>) code to run
+ */
+SearchThread::SearchThread(std::function<void()> work) {
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setstacksize(&attr, 32 << 20);
+    auto *task = new std::function<void()>(std::move(work));
+    auto start = [](void *arg) -> void * { std::unique_ptr<std::function<void()>>(static_cast<std::function<void()> *>(arg))->operator()(); return nullptr; };
+    running = !pthread_create(&handle, &attr, start, task);
+    pthread_attr_destroy(&attr);
+    if (!running) { (*task)(); delete task; }
+}
+
+/**
+ * Waits for the thread to finish.
+ */
+void SearchThread::join() {
+    pthread_join(handle, nullptr);
+    running = false;
 }
 
 /**
