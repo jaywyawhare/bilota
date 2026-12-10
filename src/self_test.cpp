@@ -389,8 +389,8 @@ int runSelfTests(const std::string &tablebasePath) {
             testTablebasePositions();
             std::vector<std::string> names = tablebaseNames();
             testTablebaseConsistency(20000, names);
-            for (const char *cursed : {"KNNvKP", "KBBvKN"})
-                if (std::find(names.begin(), names.end(), cursed) != names.end()) testTablebaseConsistency(5000, {cursed});
+            for (const char *table : {"KNNvKP", "KBBvKN", "KBBBPvK", "KBNvKNN"})
+                if (std::find(names.begin(), names.end(), table) != names.end()) testTablebaseConsistency(5000, {table});
             testTablebaseLines(100);
             testTablebaseConversion();
         }
