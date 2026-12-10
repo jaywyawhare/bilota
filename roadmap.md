@@ -65,7 +65,7 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 
 - [x] Rating against limited Stockfish: about 2970 ± 29, 800 games
 - [ ] Re-run loss analysis on the new games
-- [ ] Measure the PGO speedup on an idle machine
+- [x] Measure the PGO speedup: about 2% with clang (median of 20 bench pairs, faster in 18), same node count; not worth a release build step
 - [ ] Full `scripts/stress_test.sh` run (60-game run passed)
 
 ## Later, when there is machine time
