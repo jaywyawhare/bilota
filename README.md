@@ -127,16 +127,6 @@ Match and rating scripts need a `tools/` folder, which is not committed:
 - `tools/data/quiet-labeled.v7.epd`: Zurichess quiet-labeled positions, only for eval tuning
 - `stockfish` on your `PATH`, only for rating
 
-### Layout
-
-```
-src/            the engine (see docs/architecture.md)
-scripts/        testing and tuning tools
-tools/          fastchess, opening book, data (not committed)
-results.md      every match result
-roadmap.md      done, in progress, next
-```
-
 ## Credits
 
 Starting piece-square tables from PeSTO by Ronald Friederich. Eval tuned on the Zurichess quiet-labeled positions. Matches run with fastchess. Perft and bench positions from the Chess Programming Wiki.
