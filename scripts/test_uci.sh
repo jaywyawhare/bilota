@@ -3,7 +3,7 @@ set -euo pipefail
 engine="${1:-./bilota}"
 fail=0
 expect() {
-  local name="$1" input="$2" pattern="$3" done_pattern='^readyok' log out
+  local name="$1" input="$2" pattern="$3" absent="${4:-}" done_pattern='^readyok' log out
   [[ "$input" == *go* ]] && done_pattern='^bestmove'
   log=$(mktemp)
   {
@@ -16,7 +16,7 @@ expect() {
   } | "$engine" >"$log"
   out=$(cat "$log")
   rm -f "$log"
-  if grep -qE "$pattern" <<<"$out"; then echo "ok   $name"; else echo "FAIL $name"; fail=1; fi
+  if grep -qE "$pattern" <<<"$out" && { [[ -z "$absent" ]] || ! grep -qE "$absent" <<<"$out"; }; then echo "ok   $name"; else echo "FAIL $name"; fail=1; fi
 }
 expect "uci handshake" "uci" "^uciok"
 expect "isready" "isready" "^readyok"
@@ -28,6 +28,7 @@ expect "perpetual check" $'position fen 7k/6p1/7p/8/8/rrr5/4QPPP/6K1 w - - 0 1\n
 expect "moves after startpos" $'position startpos moves e2e4 e7e5 g1f3 b8c6\ngo depth 5' "^bestmove [a-h][1-8][a-h][1-8]"
 expect "node limit" $'position startpos\ngo nodes 20000' "^bestmove [a-h][1-8][a-h][1-8]"
 expect "mate search" $'position fen r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4\ngo mate 1' "^bestmove h5f7"
+expect "only legal move played at once" $'position fen 7k/8/8/8/8/8/6q1/7K w - - 0 1\ngo wtime 600000 btime 600000' "^bestmove h1g2" "^info depth 2 "
 expect "searchmoves" $'position startpos\ngo depth 6 searchmoves a2a3 h2h3' "^bestmove (a2a3|h2h3)"
 expect "clear hash" $'setoption name Clear Hash\nposition startpos\ngo depth 4' "^bestmove [a-h][1-8][a-h][1-8]"
 expect "illegal move reported" $'position startpos moves e2e4 e2e4' "^info string illegal move e2e4"

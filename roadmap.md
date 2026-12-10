@@ -107,7 +107,8 @@ In test order. Each is one SPRT; the first three shared one run to save machine 
 ### Time management
 
 - [ ] Tune the stability, score-drop and node-share factors with SPSA
-- [ ] Spend less on forced replies (only one legal move or one clearly best)
+- [x] Move at once when there is only one legal move
+- [ ] Spend less when one move is clearly best
 - [ ] Use the increment better in sudden death and handle `movestogo` with tests
 - [ ] Pondering (`go ponder`, `ponderhit`)
 

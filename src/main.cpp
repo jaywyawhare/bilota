@@ -112,6 +112,7 @@ static void go(std::istringstream &args, SearchThread &searchThread) {
         long long baseTime = movestogo ? available / (movestogo + 2) : available / 20 + increment * 3 / 4;
         soft = std::max(1LL, std::min(baseTime, available / 3));
         hard = std::max(1LL, std::min(baseTime * 3, available / 2));
+        if (legalMoves(game.pos).size == 1) limits.depth = 1;
     }
     limits.scale = !movetime && ourTime;
     setLimits(limits);
