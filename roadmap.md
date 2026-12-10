@@ -25,7 +25,7 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 | R9: history update on hash-table cutoffs, blended reverse futility score, PV late-move extension (2+0.02) | +7.8 Elo, LLR 2.63 at 6000 games, kept | |
 | R10: reduced-move re-search depth set by the reduced score (2+0.02) | +22.0 Elo, H1 | |
 | R11: Syzygy tablebases with 3-4-5 piece files (5+0.05) | +13.3 Elo, H1 | |
-| R12: search the hash move before scoring the rest (2+0.02) | +7.7 Elo, H1 | |
+| R12: search the hash move before scoring the rest (2+0.02) | +7.7 Elo, H1 | about 2970 ± 29 (800 games vs SF 19 at 2600 to 3190, Syzygy on) |
 
 ## Done
 
@@ -63,7 +63,7 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 
 ## Next
 
-- [x] Rating against limited Stockfish: about 2920 ± 34, 400 games
+- [x] Rating against limited Stockfish: about 2970 ± 29, 800 games
 - [ ] Re-run loss analysis on the new games
 - [ ] Measure the PGO speedup on an idle machine
 - [ ] Full `scripts/stress_test.sh` run (60-game run passed)

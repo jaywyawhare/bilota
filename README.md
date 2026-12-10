@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <b>A ~2900 Elo UCI chess engine in C++20, with a hand-written evaluation and no dependencies.</b><br/>
+  <b>A ~2970 Elo UCI chess engine in C++20, with a hand-written evaluation and no dependencies.</b><br/>
   Bitboards, principal variation search, an eval tuned on 1.4M positions, and multithreaded search.
 </p>
 
@@ -15,12 +15,12 @@
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-DBaJ--NC--CFL-blue" alt="License" /></a>
   <img src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus" alt="C++20" />
   <img src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey" alt="Platforms" />
-  <img src="https://img.shields.io/badge/Elo-~2900-success" alt="Elo ~2900" />
+  <img src="https://img.shields.io/badge/Elo-~2970-success" alt="Elo ~2970" />
 </p>
 
 ## Why Bilota
 
-- **About 2900 Elo with a hand-written eval.** No neural network: every eval term is readable and tuned on real positions.
+- **About 2970 Elo with a hand-written eval.** No neural network: every eval term is readable and tuned on real positions.
 - **Every change is proven.** A search or eval change is kept only after it wins an SPRT match; the full log is in [results.md](results.md).
 - **No dependencies.** C++20 and the standard library, nothing else.
 - **Runs everywhere.** Prebuilt binaries for Linux, macOS and Windows, and builds with clang or gcc on x86-64 and ARM.
@@ -29,15 +29,15 @@
 
 ## Strength
 
-400 games at 10+0.1 against Stockfish 19 limited with `UCI_Elo`, 100 games per level:
+800 games at 10+0.1 against Stockfish 19 limited with `UCI_Elo`, 200 games per level, with the 3-4-5 piece Syzygy tables loaded:
 
 | Opponent | Bilota score | Draws | Implied Elo |
 |---|---|---|---|
-| Stockfish 2600 | 83.0% | 20% | 2875 |
-| Stockfish 2800 | 61.0% | 38% | 2878 |
-| Stockfish 3000 | 39.0% | 32% | 2922 |
-| Stockfish 3190 | 25.5% | 28% | 3004 |
-| **Overall** | | | **2920 ± 34** |
+| Stockfish 2600 | 90.8% | 13% | 2998 |
+| Stockfish 2800 | 66.0% | 28% | 2915 |
+| Stockfish 3000 | 46.2% | 37% | 2974 |
+| Stockfish 3190 | 26.8% | 25% | 3015 |
+| **Overall** | | | **2970 ± 29** |
 
 A [sample win](docs/sample-game.pgn) as White against Stockfish 3190, ending in mate on move 57.
 
