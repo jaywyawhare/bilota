@@ -56,6 +56,7 @@ static void setOption(std::istringstream &args) {
     size_t from = rest.find("name "), at = rest.find(" value ");
     std::string name = from == std::string::npos ? "" : rest.substr(from + 5, at - from - 5), value = at == std::string::npos ? "" : rest.substr(at + 7);
     if (name == "Clear Hash") { transpositionTable.clear(); clearSearch(); return; }
+    if (name == "Ponder") return;
     if (name == "Syzygy50MoveRule") { syzygy50MoveRule = value != "false"; return; }
     if (name == "UCI_LimitStrength") { limitStrength = value == "true"; strengthElo = limitStrength ? limitElo : 0; return; }
     if (name == "SyzygyPath") {
@@ -98,6 +99,7 @@ static void go(std::istringstream &args, SearchThread &searchThread) {
         else if (token == "winc") args >> winc; else if (token == "binc") args >> binc;
         else if (token == "movetime") args >> movetime; else if (token == "movestogo") args >> movestogo;
         else if (token == "depth") args >> limits.depth; else if (token == "infinite") limits.infinite = true;
+        else if (token == "ponder") limits.ponder = true;
         else if (token == "nodes") args >> limits.nodes; else if (token == "mate") args >> limits.mate;
         else if (token == "searchmoves") readingMoves = true;
         else if (token == "perft") args >> perftDepth;
@@ -217,6 +219,7 @@ int main(int argc, char **argv) {
             std::cout << "id name Bilota\nid author the Bilota authors\n"
                       << "option name Hash type spin default 64 min 1 max 65536\n"
                       << "option name Threads type spin default 1 min 1 max 256\n"
+                      << "option name Ponder type check default false\n"
                       << "option name MultiPV type spin default 1 min 1 max 256\n"
                       << "option name UCI_LimitStrength type check default false\n"
                       << "option name UCI_Elo type spin default 1500 min 1320 max 2900\n"
@@ -234,6 +237,7 @@ int main(int argc, char **argv) {
         else if (command == "position") { joinSearch(); setPosition(args); }
         else if (command == "go") { joinSearch(); go(args, searchThread); }
         else if (command == "stop") joinSearch();
+        else if (command == "ponderhit") ponderHit();
         else if (command == "quit") { joinSearch(); break; }
         else if (command == "eval") std::cout << "eval (stm): " << evaluate(game.pos) << std::endl;
         else if (command == "bench") { joinSearch(); int depth; bench(args >> depth ? std::max(1, depth) : 13); }

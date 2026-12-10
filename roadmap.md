@@ -110,7 +110,7 @@ In test order. Each is one SPRT; the first three shared one run to save machine 
 - [x] Move at once when there is only one legal move
 - [ ] Spend less when one move is clearly best
 - [ ] Use the increment better in sudden death and handle `movestogo` with tests
-- [ ] Pondering (`go ponder`, `ponderhit`)
+- [x] Pondering (`go ponder`, `ponderhit`, `bestmove ... ponder`)
 
 ### Evaluation
 

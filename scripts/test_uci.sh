@@ -38,9 +38,15 @@ expect "searchmoves" $'position startpos\ngo depth 6 searchmoves a2a3 h2h3' "^be
 expect "clear hash" $'setoption name Clear Hash\nposition startpos\ngo depth 4' "^bestmove [a-h][1-8][a-h][1-8]"
 expect "illegal move reported" $'position startpos moves e2e4 e2e4' "^info string illegal move e2e4"
 expect "bad option value reported" $'setoption name Hash value big' "^info string bad value"
-expect "unknown option reported" $'setoption name Ponder value 1' "^info string unknown option Ponder"
+expect "unknown option reported" $'setoption name Colour value 1' "^info string unknown option Colour"
+expect "ponder option listed" "uci" "^option name Ponder type check default false"
+expect "bestmove names a ponder move" $'position startpos\ngo depth 8' "^bestmove [a-h][1-8][a-h][1-8] ponder [a-h][1-8][a-h][1-8]"
 expect "syzygy options listed" "uci" "^option name SyzygyPath type string default <empty>"
 expect "syzygy options without tables" $'setoption name SyzygyPath value <empty>\nsetoption name SyzygyProbeDepth value 4\nsetoption name Syzygy50MoveRule value false\nsetoption name SyzygyProbeLimit value 5\nposition fen 8/8/8/4k3/8/8/8/KBN5 w - - 0 1\ngo depth 6' "tbhits 0 .*"
+ponder_log=$(mktemp)
+{ printf 'position startpos\ngo ponder wtime 200 btime 200\n'; sleep 1; cp "$ponder_log" "$ponder_log.before"; echo ponderhit; sleep 1; echo quit; } | "$engine" >"$ponder_log"
+if ! grep -q '^bestmove' "$ponder_log.before" && grep -q '^bestmove' "$ponder_log"; then echo "ok   ponder waits for ponderhit"; else echo "FAIL ponder waits for ponderhit"; fail=1; fi
+rm -f "$ponder_log" "$ponder_log.before"
 if [[ -n "${BILOTA_SYZYGY:-}" ]]; then
   tb="setoption name SyzygyPath value $BILOTA_SYZYGY"
   expect "syzygy path found" "$tb" "^info string found [1-9][0-9]* tablebases"

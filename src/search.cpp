@@ -17,6 +17,8 @@
 
 std::atomic<bool> stopFlag{false};
 static Clock::time_point startTime;
+static std::atomic<Clock::rep> limitStart{0};
+std::atomic<bool> pondering{false};
 static SearchLimits limits;
 static bool rootInTablebase = false;
 static int rootTablebaseScore = 0;
@@ -37,11 +39,29 @@ long long msSince(Clock::time_point start) {
 }
 
 /**
+ * Milliseconds since the time limits started counting: the search start, or the ponderhit that ended pondering.
+ * @return (long long) elapsed milliseconds
+ */
+static long long msSinceLimitStart() {
+    return msSince(Clock::time_point(Clock::duration(limitStart.load())));
+}
+
+/**
+ * Turns a ponder search into a normal one whose time limits count from now.
+ */
+void ponderHit() {
+    limitStart = Clock::now().time_since_epoch().count();
+    pondering = false;
+}
+
+/**
  * Starts the clock and sets the limits for the next search.
  * @param next (const SearchLimits&) depth, time, node and mate limits, root move filter
  */
 void setLimits(const SearchLimits &next) {
     startTime = Clock::now();
+    limitStart = startTime.time_since_epoch().count();
+    pondering = next.ponder;
     stopFlag = false;
     limits = next;
     limits.depth = std::clamp(limits.depth, 1, MAX_PLY - 1);
@@ -131,6 +151,7 @@ struct Searcher {
     Move rootSkip[256];
     int rootSkipCount = 0;
     std::vector<PvLine> lastLines;
+    Move ponderMove = 0;
     int16_t continuationCorrection[12][64][12][64];
 
     void clearHistory() { memset(butterfly, 0, sizeof(butterfly)); memset(continuationHistory, 0, sizeof(continuationHistory)); memset(captureHistory, 0, sizeof(captureHistory)); memset(correction, 0, sizeof(correction)); memset(nonPawnCorrection, 0, sizeof(nonPawnCorrection)); memset(pieceCorrection, 0, sizeof(pieceCorrection)); memset(continuationCorrection, 0, sizeof(continuationCorrection)); }
@@ -239,7 +260,7 @@ struct Searcher {
     void countNode() {
         U64 count = nodes.load(std::memory_order_relaxed) + 1;
         nodes.store(count, std::memory_order_relaxed);
-        if (threadId == 0 && (count & 255) == 0 && ((limits.nodes && totalNodes() >= limits.nodes) || ((count & 2047) == 0 && limits.hard && msSince(startTime) >= limits.hard)))
+        if (threadId == 0 && (count & 255) == 0 && ((limits.nodes && totalNodes() >= limits.nodes) || ((count & 2047) == 0 && limits.hard && !pondering && msSinceLimitStart() >= limits.hard)))
             stopFlag = true;
     }
 
@@ -679,7 +700,7 @@ struct Searcher {
             pvLines[i] = found[i];
             if (!silent) report(depth, found[i].score, i + 1, found[i].moves, found[i].length);
         }
-        if (found[0].length) { best = found[0].moves[0]; score = found[0].score; }
+        if (found[0].length) { best = found[0].moves[0]; ponderMove = found[0].length > 1 ? found[0].moves[1] : 0; score = found[0].score; }
         lastLines = found;
     }
 
@@ -700,21 +721,25 @@ struct Searcher {
         Move best = 0, prevBest = 0;
         int score = 0, prevScore = 0, stability = 0;
         lastLines.clear();
+        ponderMove = 0;
         int lines = main ? std::min(strengthElo ? std::max(multiPv, 4) : multiPv, rootMoveCount) : 1;
         std::vector<PvLine> pvLines(std::max(lines, 1));
         for (int depth = 1 + (threadId & 1); depth <= limits.depth; depth++) {
             int result = searchRoot(depth, score);
             if (stopFlag && best) break;
-            if (!stopFlag || !best) { if (pvLength[0] > 0) best = pvTable[0][0]; score = result; }
+            if (!stopFlag || !best) {
+                if (pvLength[0] > 0) { best = pvTable[0][0]; ponderMove = pvLength[0] > 1 ? pvTable[0][1] : 0; }
+                score = result;
+            }
             if (lines > 1 && !stopFlag) searchMoreLines(depth, score, pvLines, best, score);
             else if (main && !silent) report(depth, score, 0, pvTable[0], pvLength[0]);
             if (stopFlag) break;
             if (main && limits.mate && score >= MATE - 2 * limits.mate + 1) break;
-            if (main && limits.soft && msSince(startTime) >= limits.soft * timeScale(best, prevBest, score, prevScore, stability)) break;
+            if (main && limits.soft && !pondering && msSinceLimitStart() >= limits.soft * timeScale(best, prevBest, score, prevScore, stability)) break;
             prevBest = best;
             prevScore = score;
         }
-        if (rootInTablebase && rootTablebaseScore == TB_WIN_SCORE && score < MATE_BOUND) best = rootTablebaseMove;
+        if (rootInTablebase && rootTablebaseScore == TB_WIN_SCORE && score < MATE_BOUND && best != rootTablebaseMove) { best = rootTablebaseMove; ponderMove = 0; }
         return best;
     }
 
@@ -808,14 +833,15 @@ U64 nodesForElo(int elo) {
  * Picks among the searched lines by score plus random noise that grows as the target Elo falls.
  * @param lines (const std::vector<PvLine>&) root lines, best first
  * @param best (Move) move to play when no lines were searched
+ * @param ponder (Move&) set to the reply expected after the chosen move
  * @return (Move) move to play
  */
-static Move weakenedMove(const std::vector<PvLine> &lines, Move best) {
+static Move weakenedMove(const std::vector<PvLine> &lines, Move best, Move &ponder) {
     static std::mt19937 random((unsigned)Clock::now().time_since_epoch().count());
     int noise = (2900 - std::clamp(strengthElo, 1320, 2900)) / 10, bestValue = -INF;
     for (const PvLine &line : lines) {
         int value = line.score + (noise ? (int)(random() % (noise + 1)) : 0);
-        if (line.length && value > bestValue) { bestValue = value; best = line.moves[0]; }
+        if (line.length && value > bestValue) { bestValue = value; best = line.moves[0]; ponder = line.length > 1 ? line.moves[1] : 0; }
     }
     return best;
 }
@@ -842,15 +868,21 @@ Move runSearch(const Game &game, bool print) {
     std::vector<SearchThread> helpers;
     for (int i = 1; i < numThreads; i++) helpers.emplace_back([i] { workers[i]->iterate(false); });
     Move best = workers[0]->iterate(true);
-    while (infiniteSearch && !stopFlag) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    while ((infiniteSearch || pondering) && !stopFlag) std::this_thread::sleep_for(std::chrono::milliseconds(1));
     stopFlag = true;
     for (auto &helper : helpers) helper.join();
-    if (strengthElo) best = weakenedMove(workers[0]->lastLines, best);
+    Move ponder = workers[0]->ponderMove;
+    if (strengthElo) best = weakenedMove(workers[0]->lastLines, best, ponder);
     if (!best) {
         MoveList moves = legalMoves(game.pos);
         if (moves.size) best = moves.list[0];
+        ponder = 0;
     }
-    if (print) std::cout << "bestmove " << moveToUci(best) << std::endl;
+    if (print) {
+        std::cout << "bestmove " << moveToUci(best);
+        if (ponder) std::cout << " ponder " << moveToUci(ponder);
+        std::cout << std::endl;
+    }
     return best;
 }
 

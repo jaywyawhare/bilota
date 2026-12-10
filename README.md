@@ -80,6 +80,7 @@ Extra commands: `go perft <depth>`, `eval`, `bench`.
 |---|---|---|
 | Hash | 64 | transposition table size in MiB |
 | Threads | 1 | search threads |
+| Ponder | false | lets a GUI ponder: `go ponder` searches on the opponent's time until `ponderhit` or `stop` |
 | MultiPV | 1 | best lines to report, each with `multipv N` |
 | UCI_LimitStrength | false | play weaker, at about `UCI_Elo` |
 | UCI_Elo | 1500 | target strength from 1320 to 2900, calibrated against Stockfish limited to the same Elo |

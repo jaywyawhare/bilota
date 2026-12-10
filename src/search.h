@@ -12,7 +12,7 @@
 using Clock = std::chrono::steady_clock;
 extern std::atomic<bool> stopFlag;
 extern long long moveOverhead;
-extern std::atomic<bool> infiniteSearch;
+extern std::atomic<bool> infiniteSearch, pondering;
 extern bool silent;
 extern int numThreads, multiPv, strengthElo;
 
@@ -29,11 +29,12 @@ struct SearchLimits {
     int depth = MAX_PLY - 1, mate = 0;
     long long soft = 0, hard = 0;
     U64 nodes = 0;
-    bool infinite = false, scale = false;
+    bool infinite = false, scale = false, ponder = false;
     std::vector<Move> searchMoves;
 };
 
 void setLimits(const SearchLimits &next);
+void ponderHit();
 void initReductions();
 void clearSearch();
 U64 totalNodes();
