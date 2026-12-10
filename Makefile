@@ -9,19 +9,22 @@ PROFDATA ?= $(shell command -v llvm-profdata 2>/dev/null || echo xcrun llvm-prof
 EXTRA ?=
 CXXFLAGS = -std=c++20 -O3 $(NATIVE) -flto -DNDEBUG -Wall -Wextra -pthread $(EXTRA)
 LDFLAGS ?=
+ifeq ($(OS),Windows_NT)
+LIBS = -lws2_32
+endif
 SRCS = $(wildcard src/*.cpp)
 HDRS = $(wildcard src/*.h)
 OUT ?= bilota
 EMDASH := $(shell printf '\342\200\224')
 
 $(OUT): $(SRCS) $(HDRS)
-	$(CXX) $(CXXFLAGS) -o $@ $(SRCS) $(LDFLAGS)
+	$(CXX) $(CXXFLAGS) -o $@ $(SRCS) $(LDFLAGS) $(LIBS)
 
 pgo: $(SRCS) $(HDRS)
-	$(CXX) $(CXXFLAGS) -fprofile-instr-generate -o $(OUT)-profile $(SRCS)
+	$(CXX) $(CXXFLAGS) -fprofile-instr-generate -o $(OUT)-profile $(SRCS) $(LIBS)
 	LLVM_PROFILE_FILE=$(OUT).profraw ./$(OUT)-profile bench
 	$(PROFDATA) merge -o $(OUT).profdata $(OUT).profraw
-	$(CXX) $(CXXFLAGS) -fprofile-instr-use=$(OUT).profdata -o $(OUT) $(SRCS)
+	$(CXX) $(CXXFLAGS) -fprofile-instr-use=$(OUT).profdata -o $(OUT) $(SRCS) $(LIBS)
 	rm -f $(OUT)-profile $(OUT).profraw $(OUT).profdata
 
 check:

@@ -76,6 +76,10 @@ bestmove e2e4
 
 Extra commands: `go perft <depth>`, `eval`, `bench`.
 
+### Over the network
+
+`./bilota listen 4000` serves UCI on TCP port 4000, one client at a time; when a client quits or drops, it waits for the next. On the other machine, use a command that connects to it as the engine, for example `nc <host> 4000`, and the GUI or match runner drives Bilota as if it were local. Anyone who can reach the port controls the engine, so open it only to trusted networks or reach it through an SSH tunnel.
+
 | Option | Default | |
 |---|---|---|
 | Hash | 64 | transposition table size in MiB |

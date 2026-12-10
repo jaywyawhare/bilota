@@ -9,6 +9,7 @@
 #include "self_test.h"
 #include "syzygy.h"
 #include "transposition_table.h"
+#include "uci_server.h"
 
 Game game;
 static bool limitStrength = false;
@@ -194,25 +195,14 @@ static void trace() {
 }
 
 /**
- * Reads UCI commands from stdin; a first argument of "bench", "trace" or "params" runs that tool and exits.
- * @param argc (int) argument count
- * @param argv (char**) arguments
- * @return (int) exit code
+ * Reads UCI commands from std::cin until quit or end of input, answering on std::cout.
  */
-int main(int argc, char **argv) {
-    std::ios::sync_with_stdio(false);
-    initTables(); initEval(); initReductions();
-    transpositionTable.resize(64);
-    game.set(START_FEN);
-    std::string mode = argc > 1 ? argv[1] : "";
-    if (mode == "bench") { bench(argc > 2 ? std::max(1, std::atoi(argv[2])) : 13); return 0; }
-    if (mode == "trace") { trace(); return 0; }
-    if (mode == "params") { dumpParams(); return 0; }
-    if (mode == "selftest") return runSelfTests(argc > 2 ? argv[2] : std::getenv("BILOTA_SYZYGY") ? std::getenv("BILOTA_SYZYGY") : "") ? 1 : 0;
+static void uciLoop() {
     SearchThread searchThread;
     auto joinSearch = [&] { if (searchThread.joinable()) { stopFlag = true; infiniteSearch = false; searchThread.join(); } };
     std::string line;
     while (std::getline(std::cin, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
         std::istringstream args(line);
         std::string command; args >> command;
         if (command == "uci") {
@@ -243,5 +233,29 @@ int main(int argc, char **argv) {
         else if (command == "bench") { joinSearch(); int depth; bench(args >> depth ? std::max(1, depth) : 13); }
     }
     joinSearch();
+}
+
+/**
+ * Reads UCI commands from stdin; a first argument of "bench", "trace", "params" or "selftest" runs that tool and exits, and "listen <port>" serves UCI over TCP.
+ * @param argc (int) argument count
+ * @param argv (char**) arguments
+ * @return (int) exit code
+ */
+int main(int argc, char **argv) {
+    std::ios::sync_with_stdio(false);
+    initTables(); initEval(); initReductions();
+    transpositionTable.resize(64);
+    game.set(START_FEN);
+    std::string mode = argc > 1 ? argv[1] : "";
+    if (mode == "bench") { bench(argc > 2 ? std::max(1, std::atoi(argv[2])) : 13); return 0; }
+    if (mode == "trace") { trace(); return 0; }
+    if (mode == "params") { dumpParams(); return 0; }
+    if (mode == "selftest") return runSelfTests(argc > 2 ? argv[2] : std::getenv("BILOTA_SYZYGY") ? std::getenv("BILOTA_SYZYGY") : "") ? 1 : 0;
+    if (mode == "listen") {
+        int port = argc > 2 ? std::atoi(argv[2]) : 0;
+        if (port < 1 || port > 65535) { std::cerr << "usage: bilota listen <port>" << std::endl; return 1; }
+        return serveUci(port, uciLoop);
+    }
+    uciLoop();
     return 0;
 }

@@ -10,7 +10,8 @@ Bilota reads UCI commands, searches the position with a multithreaded principal 
 | `src/transposition_table.*` | transposition table |
 | `src/search.*` | time limits, tunables, `Searcher`, Lazy SMP |
 | `src/syzygy.*` | Syzygy tablebase prober: WDL, DTZ, root move filter |
-| `src/main.cpp` | UCI loop, bench, trace, params |
+| `src/main.cpp` | UCI loop, bench, trace, params, listen |
+| `src/uci_server.cpp` | TCP server that runs the UCI loop for one network client at a time |
 | `src/self_test.*` | eval symmetry, incremental state, SEE and transposition table checks |
 
 Headers only declare what other files use. Everything else stays `static` in its `.cpp`.

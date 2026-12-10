@@ -47,6 +47,19 @@ ponder_log=$(mktemp)
 { printf 'position startpos\ngo ponder wtime 200 btime 200\n'; sleep 1; cp "$ponder_log" "$ponder_log.before"; echo ponderhit; sleep 1; echo quit; } | "$engine" >"$ponder_log"
 if ! grep -q '^bestmove' "$ponder_log.before" && grep -q '^bestmove' "$ponder_log"; then echo "ok   ponder waits for ponderhit"; else echo "FAIL ponder waits for ponderhit"; fail=1; fi
 rm -f "$ponder_log" "$ponder_log.before"
+port=$((20000 + RANDOM % 20000))
+"$engine" listen "$port" 2>/dev/null &
+server=$!
+sleep 0.5
+tcp_out=""
+if exec 3<>"/dev/tcp/127.0.0.1/$port"; then
+  printf 'uci\nquit\n' >&3
+  while IFS= read -r -t 5 reply <&3; do tcp_out+="$reply"$'\n'; done
+  exec 3<&-
+fi
+kill "$server" 2>/dev/null || true
+wait "$server" 2>/dev/null || true
+if grep -q '^uciok' <<<"$tcp_out"; then echo "ok   uci over tcp"; else echo "FAIL uci over tcp"; fail=1; fi
 if [[ -n "${BILOTA_SYZYGY:-}" ]]; then
   tb="setoption name SyzygyPath value $BILOTA_SYZYGY"
   expect "syzygy path found" "$tb" "^info string found [1-9][0-9]* tablebases"
