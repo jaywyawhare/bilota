@@ -77,6 +77,21 @@ jobs:
       - name: Bench
         run: ./bilota-${{ matrix.name }}${{ matrix.exe }} bench
 
+      - uses: actions/cache@v4
+        with:
+          path: syzygy
+          key: syzygy-3-4
+
+      - name: Tablebase tests
+        shell: bash
+        run: |
+          url=http://tablebase.sesse.net/syzygy/3-4-5
+          mkdir -p syzygy
+          for file in $(curl -fsS "$url/" | grep -o 'K[A-Za-z]*v[A-Za-z]*\.rtb[wz]' | sort -u | awk 'length($0) <= 10'); do
+            [ -f "syzygy/$file" ] || curl -fsS -o "syzygy/$file" "$url/$file"
+          done
+          ./bilota-${{ matrix.name }}${{ matrix.exe }} selftest syzygy
+
       - uses: actions/upload-artifact@v7
         with:
           name: bilota-${{ matrix.name }}
