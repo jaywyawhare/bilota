@@ -1,4 +1,6 @@
 #include <cstdlib>
+#include <fstream>
+#include <random>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -194,6 +196,62 @@ static void trace() {
     }
 }
 
+struct __attribute__((packed)) DataRecord { U64 occupied; uint8_t pieces[16]; int16_t score; uint8_t result, side; };
+
+/**
+ * Plays self-play games at a fixed node count and appends each quiet position with its white-relative score and result.
+ * @param games (int) games to play
+ * @param seed (unsigned) seed for the random opening plies
+ * @param path (const char*) binary output file
+ * @param nodes (U64) nodes per move
+ */
+static void datagen(int games, unsigned seed, const char *path, U64 nodes) {
+    std::ofstream out(path, std::ios::binary | std::ios::app);
+    std::mt19937 random(seed);
+    silent = true;
+    for (int played = 0; played < games;) {
+        game.set(START_FEN);
+        transpositionTable.clear(); clearSearch();
+        for (int ply = 8 + random() % 2; ply > 0 && legalMoves(game.pos).size; ply--) {
+            MoveList moves = legalMoves(game.pos);
+            game.pos.make(moves.list[random() % moves.size]);
+            game.history.push_back(game.pos.key);
+        }
+        if (!legalMoves(game.pos).size) continue;
+        SearchLimits limits;
+        limits.nodes = nodes;
+        setLimits(limits);
+        runSearch(game, false);
+        if (std::abs(lastScore()) > 300) continue;
+        std::vector<DataRecord> records;
+        int result = 1, drawPlies = 0, winPlies = 0;
+        for (;;) {
+            MoveList legal = legalMoves(game.pos);
+            if (!legal.size) { result = game.pos.inCheck() ? (game.pos.side == WHITE ? 0 : 2) : 1; break; }
+            if (game.pos.halfmoves >= 100 || std::count(game.history.begin(), game.history.end(), game.pos.key) >= 3 || popCount(game.pos.allPieces()) <= 2) break;
+            setLimits(limits);
+            Move best = runSearch(game, false);
+            int score = lastScore(), white = game.pos.side == WHITE ? score : -score;
+            winPlies = std::abs(score) >= 2000 ? winPlies + 1 : 0;
+            drawPlies = game.history.size() > 80 && std::abs(score) <= 10 ? drawPlies + 1 : 0;
+            if (winPlies >= 4) { result = white > 0 ? 2 : 0; break; }
+            if (drawPlies >= 10) break;
+            if (!game.pos.inCheck() && game.pos.captured(best) < 0 && !movePromo(best) && std::abs(score) < MATE_BOUND) {
+                DataRecord record{game.pos.allPieces(), {}, (int16_t)white, 0, (uint8_t)game.pos.side};
+                int count = 0;
+                for (U64 bits = record.occupied; bits; count++) { int sq = popLowest(bits); record.pieces[count / 2] |= game.pos.board[sq] << (count % 2 * 4); }
+                records.push_back(record);
+            }
+            game.pos.make(best);
+            game.history.push_back(game.pos.key);
+        }
+        for (auto &record : records) record.result = result;
+        out.write(reinterpret_cast<const char *>(records.data()), records.size() * sizeof(DataRecord));
+        out.flush();
+        played++;
+    }
+}
+
 /**
  * Reads UCI commands from std::cin until quit or end of input, answering on std::cout.
  */
@@ -250,6 +308,7 @@ int main(int argc, char **argv) {
     if (mode == "bench") { bench(argc > 2 ? std::max(1, std::atoi(argv[2])) : 13); return 0; }
     if (mode == "trace") { trace(); return 0; }
     if (mode == "params") { dumpParams(); return 0; }
+    if (mode == "datagen" && argc > 4) { datagen(std::atoi(argv[2]), (unsigned)std::atoi(argv[3]), argv[4], argc > 5 ? std::atoll(argv[5]) : 8000); return 0; }
     if (mode == "selftest") return runSelfTests(argc > 2 ? argv[2] : std::getenv("BILOTA_SYZYGY") ? std::getenv("BILOTA_SYZYGY") : "") ? 1 : 0;
     if (mode == "listen") {
         int port = argc > 2 ? std::atoi(argv[2]) : 0;

@@ -149,7 +149,7 @@ In test order. Each is one SPRT; the first three shared one run to save machine 
 - [ ] Non-regression SPRT bounds [-3, 1] for simplifications
 - [ ] Regular rating against a fixed engine pool, not only Stockfish limited
 - [ ] Track bench and nps per commit in `results.md`
-- [ ] Data generation pipeline: self-play with search-score labels, for tuning and for NNUE later
+- [x] Data generation pipeline: self-play with search-score labels (`./bilota datagen`)
 - [x] Sanitizer and debug builds (`make debug`)
 - [x] Continuous integration on release: `make check`, sanitizers, `-Werror` build and `make test` on six platforms
 - [x] Run the same checks on every push to `main` (docs-only pushes skipped)

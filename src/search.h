@@ -39,6 +39,7 @@ void initReductions();
 void clearSearch();
 U64 totalNodes();
 Move runSearch(const Game &game, bool print);
+int lastScore();
 U64 nodesForElo(int elo);
 
 class SearchThread {

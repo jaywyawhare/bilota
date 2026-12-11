@@ -152,6 +152,7 @@ struct Searcher {
     int rootSkipCount = 0;
     std::vector<PvLine> lastLines;
     Move ponderMove = 0;
+    int rootScore = 0;
     int16_t continuationCorrection[12][64][12][64];
 
     void clearHistory() { memset(butterfly, 0, sizeof(butterfly)); memset(continuationHistory, 0, sizeof(continuationHistory)); memset(captureHistory, 0, sizeof(captureHistory)); memset(correction, 0, sizeof(correction)); memset(nonPawnCorrection, 0, sizeof(nonPawnCorrection)); memset(pieceCorrection, 0, sizeof(pieceCorrection)); memset(continuationCorrection, 0, sizeof(continuationCorrection)); }
@@ -744,6 +745,7 @@ struct Searcher {
             prevScore = score;
         }
         if (rootInTablebase && rootTablebaseScore == TB_WIN_SCORE && score < MATE_BOUND && best != rootTablebaseMove) { best = rootTablebaseMove; ponderMove = 0; }
+        rootScore = score;
         return best;
     }
 
@@ -889,6 +891,12 @@ Move runSearch(const Game &game, bool print) {
     }
     return best;
 }
+
+/**
+ * Score of the best line from the main thread's last completed iteration.
+ * @return (int) centipawns for the side to move
+ */
+int lastScore() { return workers[0]->rootScore; }
 
 /**
  * Runs work on a thread with a stack deep enough for a full-depth search, or inline when no thread can start.
