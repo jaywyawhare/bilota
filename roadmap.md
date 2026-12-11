@@ -27,6 +27,7 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 | R11: Syzygy tablebases with 3-4-5 piece files (5+0.05) | +13.3 Elo, H1 | |
 | R12: search the hash move before scoring the rest (2+0.02) | +7.7 Elo, H1 | about 2970 ± 29 (800 games vs SF 19 at 2600 to 3190, Syzygy on) |
 | R13: NNUE eval trained on 17M self-play positions (2+0.02) | +98.8 Elo, H1 at 354 games | |
+| R14: net retrained on 38M positions, half labeled by the NNUE engine itself (2+0.02) | +89.9 Elo, H1 at 308 games | |
 
 ## Done
 
@@ -115,7 +116,7 @@ In test order. Each is one SPRT; the first three shared one run to save machine 
 
 ### Evaluation
 
-- [x] NNUE: 768 inputs, 256 hidden per side, 8 output buckets, trained on Bilota's own self-play (+99 Elo over the hand-written eval at 2+0.02)
+- [x] NNUE: 768 inputs, 256 hidden per side, 8 output buckets, trained on Bilota's own self-play (+99 Elo over the hand-written eval, +90 more after one round of self-labeled data)
 - [ ] Next nets: more data, labels from the NNUE engine itself, a wider hidden layer
 - [ ] Knight outposts, bishop long diagonals, bad bishop behind own pawns
 - [ ] Rook on seventh, connected rooks, queen and rook battery
