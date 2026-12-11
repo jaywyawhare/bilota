@@ -25,12 +25,13 @@ def features(records):
 
 
 if len(sys.argv) < 3:
-    sys.exit("usage: train_nnue.py <out.nnue> <data dir> [hidden] [epochs]")
+    sys.exit("usage: train_nnue.py <out.nnue> <data dir> [hidden] [epochs] [lambda]")
 OUT, DATA = sys.argv[1], sys.argv[2]
 HL = int(sys.argv[3]) if len(sys.argv) > 3 else 256
 EPOCHS = float(sys.argv[4]) if len(sys.argv) > 4 else 12
 EVERY = 1000
-BATCH, SCALE, LAMBDA, QA, QB, BUCKETS = 16384, 400.0, 0.75, 255, 64, 8
+LAMBDA = float(sys.argv[5]) if len(sys.argv) > 5 else 1.0
+BATCH, SCALE, QA, QB, BUCKETS = 16384, 400.0, 255, 64, 8
 dev = torch.device("mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu")
 
 records = np.concatenate([np.fromfile(p, dtype=RECORD) for p in sorted(glob.glob(os.path.join(DATA, "*.bin")))])

@@ -14,7 +14,7 @@ With tablebase files, `BILOTA_SYZYGY=/path/to/syzygy make test` (or `make debug`
 
 ## Bench
 
-`./bilota bench` searches 6 fixed positions to depth 13; `./bilota bench 8` gives a quick smoke run. A refactor or speedup must leave the node count unchanged. The current count is 362705.
+`./bilota bench` searches 6 fixed positions to depth 13; `./bilota bench 8` gives a quick smoke run. A refactor or speedup must leave the node count unchanged. The current count is 496853.
 
 ## Strength
 

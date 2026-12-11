@@ -30,6 +30,7 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 | R14: net retrained on 38M positions, half labeled by the NNUE engine itself (2+0.02) | +89.9 Elo, H1 at 308 games | |
 | R15: second round of self-labeled data, 67M positions (2+0.02) | +75.3 Elo, H1 at 370 games | |
 | R16: third round of self-labeled data, 92M positions (2+0.02) | +33.0 Elo, H1 at 770 games | |
+| R17: train on search scores only, no game-result blend (2+0.02) | +48.4 Elo, H1 at 484 games | |
 
 ## Done
 
