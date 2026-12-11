@@ -20,7 +20,7 @@
 
 ## Why Bilota
 
-- **About 2970 Elo with a hand-written eval.** No neural network: every eval term is readable and tuned on real positions.
+- **A small NNUE trained only on its own games.** Labels come from Bilota's own searches, and the trainer ships in `scripts/`. The readable hand-written eval stays for tuning and tracing.
 - **Every change is proven.** A search or eval change is kept only after it wins an SPRT match; the full log is in [results.md](results.md).
 - **No dependencies.** C++20 and the standard library, nothing else.
 - **Runs everywhere.** Prebuilt binaries for Linux, macOS and Windows, and builds with clang or gcc on x86-64 and ARM.

@@ -185,6 +185,7 @@ static PawnEntry pawnInfo(const Position &pos, int *coefs) {
  * @return (int) centipawns from the side to move's view
  */
 int evaluate(const Position &pos, PawnEntry *pawnTable, int *coefs) {
+    if (!coefs) return nnueEvaluate(pos.accumulator, pos.side, popCount(pos.allPieces()));
     Score scores[2] = {{pos.pstMg[WHITE], pos.pstEg[WHITE]}, {pos.pstMg[BLACK], pos.pstEg[BLACK]}};
     auto add = [&](int index, int color, int count = 1) { addTerm(scores[color], coefs, index, color, count); };
     if (coefs)

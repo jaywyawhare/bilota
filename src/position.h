@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "board_tables.h"
+#include "nnue.h"
 
 inline constexpr int PHASE_WEIGHT[6] = {0, 1, 1, 2, 4, 0};
 inline constexpr int SEE_VALUE[6] = {100, 320, 330, 500, 900, 20000};
@@ -18,6 +19,10 @@ struct Position {
     int side, epSquare, castleRights, halfmoves;
     U64 key, pawnKey, nonPawnKey[2], pieceKey[2];
     int pstMg[2], pstEg[2], phase;
+    alignas(64) int16_t accumulator[2][NNUE_HIDDEN];
+    uint16_t added[4], removed[4];
+    int addCount, removeCount;
+    void applyFeatures() { nnueApply(accumulator, added, addCount, removed, removeCount); addCount = removeCount = 0; }
     U64 allPieces() const { return colorBB[0] | colorBB[1]; }
     int nonPawnMaterial(int color) const;
     void addPiece(int sq, int piece);

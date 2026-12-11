@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstring>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -76,16 +77,21 @@ static void testEvalSymmetry() {
 }
 
 /**
- * Checks the incremental hash keys, piece-square sums and phase against a full recount.
+ * Checks the incremental hash keys, piece-square sums, phase and NNUE accumulators against a full recount.
  * @param pos (const Position&) position to check
  * @return (bool) true when every incremental value matches
  */
 static bool matchesRecount(const Position &pos) {
     U64 key = 0, pawnKey = 0, nonPawnKey[2] = {}, pieceKey[2] = {};
     int pstMg[2] = {}, pstEg[2] = {}, phase = 0;
+    Position fresh = pos;
+    nnueReset(fresh.accumulator);
+    fresh.addCount = fresh.removeCount = 0;
     for (int sq = 0; sq < 64; sq++) {
         int piece = pos.board[sq];
         if (piece == EMPTY) continue;
+        fresh.added[fresh.addCount++] = piece * 64 + sq;
+        if (fresh.addCount == 4) fresh.applyFeatures();
         int color = piece / 6, type = piece % 6;
         key ^= ZOBRIST_PIECE[piece][sq];
         if (type == PAWN) pawnKey ^= ZOBRIST_PIECE[piece][sq];
@@ -99,7 +105,8 @@ static bool matchesRecount(const Position &pos) {
     key ^= ZOBRIST_CASTLE[pos.castleRights];
     if (pos.epSquare >= 0) key ^= ZOBRIST_EP[pos.epSquare & 7];
     if (pos.side) key ^= ZOBRIST_SIDE;
-    return key == pos.key && pawnKey == pos.pawnKey && nonPawnKey[WHITE] == pos.nonPawnKey[WHITE] && nonPawnKey[BLACK] == pos.nonPawnKey[BLACK] && pieceKey[0] == pos.pieceKey[0] && pieceKey[1] == pos.pieceKey[1] && phase == pos.phase && pstMg[WHITE] == pos.pstMg[WHITE] &&
+    fresh.applyFeatures();
+    return !memcmp(fresh.accumulator, pos.accumulator, sizeof(pos.accumulator)) && key == pos.key && pawnKey == pos.pawnKey && nonPawnKey[WHITE] == pos.nonPawnKey[WHITE] && nonPawnKey[BLACK] == pos.nonPawnKey[BLACK] && pieceKey[0] == pos.pieceKey[0] && pieceKey[1] == pos.pieceKey[1] && phase == pos.phase && pstMg[WHITE] == pos.pstMg[WHITE] &&
            pstMg[BLACK] == pos.pstMg[BLACK] && pstEg[WHITE] == pos.pstEg[WHITE] && pstEg[BLACK] == pos.pstEg[BLACK];
 }
 
@@ -124,7 +131,7 @@ static void testIncrementalState() {
             if (!matchesRecount(pos)) { passed = false; where = std::string(fen) + " after " + moveToUci(move); }
         }
     }
-    report("incremental hash, piece-square sums and phase over " + std::to_string(checked) + " moves", passed, where);
+    report("incremental hash, piece-square sums, phase and accumulators over " + std::to_string(checked) + " moves", passed, where);
 }
 
 /**

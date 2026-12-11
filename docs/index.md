@@ -10,4 +10,4 @@ Bilota is a UCI chess engine: it searches with principal variation search over b
 | [Contributing](../CONTRIBUTING.md) | The issue and pull request flow, and what a change must prove. |
 | [Code rules](../AGENTS.md) | Commands, conventions and the rules every change follows. |
 
-Not built yet: a neural network eval (NNUE), an opening book, Chess960 and pondering. The [roadmap](../roadmap.md) lists what is planned.
+Not built yet: an opening book, Chess960 and pondering. The [roadmap](../roadmap.md) lists what is planned.

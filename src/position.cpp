@@ -21,6 +21,8 @@ void Position::addPiece(int sq, int piece) {
     if (type != PAWN) pieceKey[type >= ROOK && type != KING] ^= ZOBRIST_PIECE[piece][sq];
     if (type == KING) pieceKey[1] ^= ZOBRIST_PIECE[piece][sq];
     pstMg[color] += PST_MG[color][type][sq]; pstEg[color] += PST_EG[color][type][sq]; phase += PHASE_WEIGHT[type];
+    added[addCount++] = piece * 64 + sq;
+    if (addCount == 4) applyFeatures();
 }
 
 /**
@@ -35,6 +37,9 @@ void Position::removePiece(int sq) {
     if (type != PAWN) pieceKey[type >= ROOK && type != KING] ^= ZOBRIST_PIECE[piece][sq];
     if (type == KING) pieceKey[1] ^= ZOBRIST_PIECE[piece][sq];
     pstMg[color] -= PST_MG[color][type][sq]; pstEg[color] -= PST_EG[color][type][sq]; phase -= PHASE_WEIGHT[type];
+    uint16_t feature = piece * 64 + sq, *match = std::find(added, added + addCount, feature);
+    if (match != added + addCount) *match = added[--addCount];
+    else removed[removeCount++] = feature;
 }
 
 /**
@@ -100,6 +105,7 @@ bool Position::see(Move move, int threshold) const {
 void Position::setFen(const std::string &fen) {
     memset(this, 0, sizeof(*this));
     for (auto &square : board) square = EMPTY;
+    nnueReset(accumulator);
     std::istringstream fields(fen);
     std::string placement, toMove, castling, epText;
     fields >> placement >> toMove >> castling >> epText >> halfmoves;
@@ -116,6 +122,7 @@ void Position::setFen(const std::string &fen) {
     key ^= ZOBRIST_CASTLE[castleRights];
     if (epSquare >= 0) key ^= ZOBRIST_EP[epSquare & 7];
     if (side) key ^= ZOBRIST_SIDE;
+    applyFeatures();
 }
 
 /**
@@ -141,6 +148,7 @@ bool Position::make(Move move) {
     castleRights &= CASTLE_MASK[from] & CASTLE_MASK[to];
     key ^= ZOBRIST_CASTLE[castleRights];
     side ^= 1; key ^= ZOBRIST_SIDE;
+    applyFeatures();
     return !attacked(lsb(pieceBB[us][KING]), us ^ 1);
 }
 

@@ -7,7 +7,7 @@ NATIVE = -march=native
 endif
 PROFDATA ?= $(shell command -v llvm-profdata 2>/dev/null || echo xcrun llvm-profdata)
 EXTRA ?=
-CXXFLAGS = -std=c++20 -O3 $(NATIVE) -flto -DNDEBUG -Wall -Wextra -pthread $(EXTRA)
+CXXFLAGS = -std=c++20 -Wno-c23-extensions -O3 $(NATIVE) -flto -DNDEBUG -Wall -Wextra -pthread $(EXTRA)
 LDFLAGS ?=
 ifeq ($(OS),Windows_NT)
 LIBS = -lws2_32
@@ -17,7 +17,7 @@ HDRS = $(wildcard src/*.h)
 OUT ?= bilota
 EMDASH := $(shell printf '\342\200\224')
 
-$(OUT): $(SRCS) $(HDRS)
+$(OUT): $(SRCS) $(HDRS) nets/bilota.nnue
 	$(CXX) $(CXXFLAGS) -o $@ $(SRCS) $(LDFLAGS) $(LIBS)
 
 pgo: $(SRCS) $(HDRS)
