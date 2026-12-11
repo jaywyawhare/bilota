@@ -29,6 +29,7 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 | R13: NNUE eval trained on 17M self-play positions (2+0.02) | +98.8 Elo, H1 at 354 games | |
 | R14: net retrained on 38M positions, half labeled by the NNUE engine itself (2+0.02) | +89.9 Elo, H1 at 308 games | |
 | R15: second round of self-labeled data, 67M positions (2+0.02) | +75.3 Elo, H1 at 370 games | |
+| R16: third round of self-labeled data, 92M positions (2+0.02) | +33.0 Elo, H1 at 770 games | |
 
 ## Done
 
@@ -117,7 +118,7 @@ In test order. Each is one SPRT; the first three shared one run to save machine 
 
 ### Evaluation
 
-- [x] NNUE: 768 inputs, 256 hidden per side, 8 output buckets, trained on Bilota's own self-play (+99 Elo over the hand-written eval, +90 and +75 more after two rounds of self-labeled data)
+- [x] NNUE: 768 inputs, 256 hidden per side, 8 output buckets, trained on Bilota's own self-play (+99 Elo over the hand-written eval, +90, +75 and +33 more after three rounds of self-labeled data)
 - [ ] Next nets: more data, labels from the NNUE engine itself, a wider hidden layer
 - [ ] Knight outposts, bishop long diagonals, bad bishop behind own pawns
 - [ ] Rook on seventh, connected rooks, queen and rook battery
