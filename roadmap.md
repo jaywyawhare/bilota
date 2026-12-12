@@ -69,6 +69,7 @@ Where Bilota stands, what is being tested, and what comes next. Update it whenev
 ## Next
 
 - [x] Rating against limited Stockfish: about 2970 ± 29, 800 games
+- [x] Rating with the NNUE: about 3085 ± 30, 600 games vs SF 19 at 2800 to 3190
 - [ ] Re-run loss analysis on the new games
 - [x] Measure the PGO speedup: about 2% with clang (median of 20 bench pairs, faster in 18), same node count; not worth a release build step
 - [ ] Full `scripts/stress_test.sh` run (60-game run passed)

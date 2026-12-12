@@ -1,6 +1,6 @@
 # Bilota docs
 
-Bilota is a UCI chess engine: it searches with principal variation search over bitboards and scores positions with a hand-written, tuned evaluation. These pages cover how it works, how changes are proven, and how its numbers are fitted.
+Bilota is a UCI chess engine: it searches with principal variation search over bitboards and scores positions with an NNUE trained on its own self-play. These pages cover how it works, how changes are proven, and how its numbers are fitted.
 
 | Page | Covers |
 |---|---|

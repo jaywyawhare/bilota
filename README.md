@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <b>A ~2970 Elo UCI chess engine in C++20, with a hand-written evaluation and no dependencies.</b><br/>
+  <b>A ~3085 Elo UCI chess engine in C++20, with an NNUE trained on its own games and no dependencies.</b><br/>
   Bitboards, principal variation search, an eval tuned on 1.4M positions, and multithreaded search.
 </p>
 
@@ -15,7 +15,7 @@
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-DBaJ--NC--CFL-blue" alt="License" /></a>
   <img src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus" alt="C++20" />
   <img src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey" alt="Platforms" />
-  <img src="https://img.shields.io/badge/Elo-~2970-success" alt="Elo ~2970" />
+  <img src="https://img.shields.io/badge/Elo-~3085-success" alt="Elo ~3085" />
 </p>
 
 ## Why Bilota
@@ -29,15 +29,14 @@
 
 ## Strength
 
-800 games at 10+0.1 against Stockfish 19 limited with `UCI_Elo`, 200 games per level, with the 3-4-5 piece Syzygy tables loaded:
+600 games at 10+0.1 against Stockfish 19 limited with `UCI_Elo`, 200 games per level, with the 3-4-5 piece Syzygy tables loaded:
 
 | Opponent | Bilota score | Draws | Implied Elo |
 |---|---|---|---|
-| Stockfish 2600 | 90.8% | 13% | 2998 |
-| Stockfish 2800 | 66.0% | 28% | 2915 |
-| Stockfish 3000 | 46.2% | 37% | 2974 |
-| Stockfish 3190 | 26.8% | 25% | 3015 |
-| **Overall** | | | **2970 ± 29** |
+| Stockfish 2800 | 77.5% | 24% | 3015 |
+| Stockfish 3000 | 63.0% | 34% | 3092 |
+| Stockfish 3190 | 44.2% | 43% | 3150 |
+| **Overall** | 61.6% | 34% | **3085 ± 30** |
 
 A [sample win](docs/sample-game.pgn) as White against Stockfish 3190, ending in mate on move 57.
 
