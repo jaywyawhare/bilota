@@ -1,11 +1,12 @@
 # Architecture
 
-Bilota reads UCI commands, searches the position with a multithreaded principal variation search, and scores leaves with an NNUE, keeping a tapered hand-written evaluation for tuning and tracing. The code is seven modules with one job each, listed below; the sections after the table walk through the board, search, evaluation, transposition table, tablebases and time management in that order.
+Bilota reads UCI commands, searches the position with a multithreaded principal variation search, and scores leaves with an NNUE, keeping a tapered hand-written evaluation for tuning and tracing. The code is eight modules with one job each, listed below; the sections after the table walk through the board, search, evaluation, transposition table, tablebases and time management in that order.
 
 | File | Holds |
 |---|---|
 | `src/board_tables.*` | types, move encoding, attack tables, magics, Zobrist keys |
 | `src/position.*` | `Position`, make, move generation, SEE, `Game`, perft |
+| `src/nnue.*` | embedded network, accumulator updates, output |
 | `src/evaluation.*` | eval parameters `PARAMS`, `evaluate`, pawn hash entries |
 | `src/transposition_table.*` | transposition table |
 | `src/search.*` | time limits, tunables, `Searcher`, Lazy SMP |
@@ -45,6 +46,8 @@ Move ordering: TT move, good captures (by victim and capture history), queen pro
 Search constants live in the `TUNE` table. Each one is also a UCI option so SPSA can tune it.
 
 ## Evaluation
+
+Search uses the [NNUE](nnue.md). The hand-written eval below is kept for tuning and tracing.
 
 A tapered score: midgame and endgame values blended by phase. Every weight is in the `PARAMS` array, indexed by the `P_*` enum, so the tuner can fit them all.
 

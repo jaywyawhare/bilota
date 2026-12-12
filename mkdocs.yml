@@ -1,0 +1,35 @@
+site_name: Bilota
+site_description: A UCI chess engine in C++20 with an NNUE trained on its own games.
+site_url: https://jaywyawhare.github.io/bilota/
+repo_url: https://github.com/jaywyawhare/bilota
+repo_name: jaywyawhare/bilota
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Light mode
+  features:
+    - navigation.sections
+    - content.code.copy
+
+nav:
+  - Home: index.md
+  - Architecture: architecture.md
+  - NNUE: nnue.md
+  - Testing: testing.md
+  - Tuning: tuning.md
+
+markdown_extensions:
+  - tables
+  - admonition
+  - pymdownx.superfences

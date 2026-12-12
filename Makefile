@@ -37,6 +37,9 @@ test: $(OUT)
 	@./scripts/test_move_generation.sh ./$(OUT)
 	@./scripts/test_uci.sh ./$(OUT)
 
+docs:
+	mkdocs build --strict
+
 debug:
 	$(MAKE) OUT=bilota-debug EXTRA="-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all" test
 	./bilota-debug bench
@@ -44,4 +47,4 @@ debug:
 clean:
 	rm -f bilota bilota-*
 
-.PHONY: pgo check test debug clean
+.PHONY: pgo check test docs debug clean
