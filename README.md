@@ -57,7 +57,9 @@ Needs clang++ or g++ (set `CXX`) on Linux, macOS, or Windows under MSYS2, x86-64
 
 ## Play against it
 
-Bilota has no board of its own. Load it in any UCI chess GUI:
+The quickest way is the built-in board. Run `./bilota play` and open `localhost:8080`. Pick your color, the engine rating (1320 to 2900, or full strength) and the time per move. The page shows the engine's depth, eval and nodes after each move, and can take back moves and copy the game as PGN. It is served from the binary and only listens on this machine; `./bilota play 9000` picks another port.
+
+Or load it in any UCI chess GUI:
 
 1. Install a GUI: [Cute Chess](https://github.com/cutechess/cutechess), [Arena](http://www.playwitharena.de) or [Banksia](https://banksiagui.com).
 2. Add a new engine, choose UCI, and point it at the `bilota` binary.
@@ -73,7 +75,7 @@ info depth 14 score cp 31 nodes 245105 nps 811605 time 302 hashfull 8 pv e2e4 c7
 bestmove e2e4
 ```
 
-Extra commands: `go perft <depth>`, `eval`, `bench`.
+Extra commands: `go perft <depth>`, `eval`, `bench`, and `state`, which prints the board, the legal moves and whether the game is over.
 
 ### Over the network
 

@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bilota</title>
+<style>
+:root {
+  --bp-ink: #1d1b18;
+  --bp-muted: #78716a;
+  --bp-line: #e4dfd6;
+  --bp-surface: #fffdf9;
+  --bp-page: #f4f1eb;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bp-ink: #ece8e1;
+    --bp-muted: #9a938a;
+    --bp-line: #34302b;
+    --bp-surface: #1f1d1a;
+    --bp-page: #171513;
+  }
+  .bp { --bp-light: #c9c2b4; --bp-dark: #7d7262; }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 2rem 1.25rem 3rem;
+  background: var(--bp-page);
+  color: var(--bp-ink);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.bp-header { max-width: 900px; margin: 0 auto 1.25rem; display: flex; align-items: baseline; gap: 0.75rem; }
+.bp-header h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.01em; }
+.bp-header span { color: var(--bp-muted); }
+.bp select {
+  width: 100%;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--bp-line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bp-ink);
+  font: inherit;
+}
+.bp-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.25rem; text-align: center; }
+.bp-stats div { padding: 0.4rem 0; border-radius: 6px; background: rgb(127 127 127 / 0.07); }
+.bp-stats b { display: block; font-variant-numeric: tabular-nums; }
+.bp-stats small { color: var(--bp-muted); font-size: 0.72rem; }
+.bp-link { justify-self: start; padding: 0; border: 0; background: none; color: var(--bp-muted) !important; text-decoration: underline; text-underline-offset: 3px; }
+
+.bp {
+  --bp-light: #e6e1d6;
+  --bp-dark: #9c8f7a;
+  --bp-accent: #d9a441;
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(260px, 320px);
+  gap: 2rem;
+  align-items: start;
+  margin: 0 auto;
+  max-width: 900px;
+}
+
+
+@media (max-width: 860px) {
+  .bp { grid-template-columns: minmax(0, 1fr); }
+}
+
+.bp-main { display: grid; gap: 0.6rem; }
+
+.bp-player {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: var(--bp-ink);
+}
+
+.bp-meta {
+  font-weight: 400;
+  color: var(--bp-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bp-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  border: 1px solid var(--bp-muted);
+}
+.bp-dot.white { background: #fff; }
+.bp-dot.black { background: #1d1d1f; }
+
+.bp-board-frame {
+  position: relative;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 8px 24px rgb(0 0 0 / 0.08);
+}
+
+.bp-board {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  aspect-ratio: 1;
+  container-type: inline-size;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.bp-square {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+.bp-square.light { background: var(--bp-light); }
+.bp-square.dark { background: var(--bp-dark); }
+.bp-square.last::before,
+.bp-square.selected::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(217 164 65 / 0.42);
+}
+.bp-square.selected::before { background: rgb(217 164 65 / 0.62); }
+.bp-square.check { background: radial-gradient(circle, #e5484d 0%, rgb(229 72 77 / 0.55) 40%, transparent 72%), var(--bp-dark); }
+.bp-square.light.check { background: radial-gradient(circle, #e5484d 0%, rgb(229 72 77 / 0.55) 40%, transparent 72%), var(--bp-light); }
+.bp-square.target::after {
+  content: "";
+  position: absolute;
+  width: 30%;
+  height: 30%;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.2);
+}
+.bp-square.capture::after {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  border: 0.55cqw solid rgb(0 0 0 / 0.24);
+}
+
+.bp-piece {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  font-family: "Noto Sans Symbols 2", "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", serif;
+  font-size: 10.4cqw;
+  line-height: 1;
+  cursor: grab;
+}
+.bp-piece.white { color: #fbfaf7; -webkit-text-stroke: 0.22cqw #2a2622; paint-order: stroke fill; }
+.bp-piece.black { color: #23201c; -webkit-text-stroke: 0.12cqw #23201c; }
+.bp-piece.lifted { opacity: 0.25; }
+.bp-piece.ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  pointer-events: none;
+  cursor: grabbing;
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.3));
+}
+.bp-piece.ghost.white { -webkit-text-stroke-width: 2px; }
+
+.bp-coord {
+  position: absolute;
+  font-size: 2.1cqw;
+  font-weight: 600;
+  line-height: 1;
+  pointer-events: none;
+}
+.bp-coord.rank { top: 4%; left: 5%; }
+.bp-coord.file { bottom: 4%; right: 6%; }
+.bp-square.light .bp-coord { color: var(--bp-dark); }
+.bp-square.dark .bp-coord { color: var(--bp-light); }
+
+.bp-promo {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2%;
+  background: rgb(20 18 16 / 0.55);
+  container-type: inline-size;
+}
+.bp-promo[hidden], .bp-panel [hidden] { display: none; }
+.bp-promo .bp-piece {
+  width: 16%;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bp-light);
+  font-size: 12cqw;
+  cursor: pointer;
+  transition: transform 120ms ease, background 120ms ease;
+}
+.bp-promo .bp-piece:hover { transform: translateY(-2px); background: #fff; }
+
+
+.bp-panel {
+  border: 1px solid var(--bp-line);
+  border-radius: 8px;
+  padding: 1.1rem;
+  background: var(--bp-surface);
+}
+.bp-panel section { display: grid; gap: 0.7rem; }
+
+.bp-label {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.3rem;
+  font-weight: 600;
+  color: var(--bp-ink);
+}
+.bp-elo { font-variant-numeric: tabular-nums; color: var(--bp-muted); font-weight: 500; }
+
+.bp-segment {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--bp-line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.bp button {
+  font: inherit;
+  color: var(--bp-ink);
+  cursor: pointer;
+}
+.bp-segment button {
+  padding: 0.5rem 0;
+  border: 0;
+  background: transparent;
+  transition: background 120ms ease;
+}
+.bp-segment button + button { border-left: 1px solid var(--bp-line); }
+.bp-segment button[aria-pressed="true"] { background: var(--bp-ink); color: var(--bp-surface); }
+
+.bp input[type="range"] { width: 100%; accent-color: var(--bp-accent); margin: 0; }
+.bp input[type="range"]:disabled { opacity: 0.4; }
+.bp-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -0.5rem;
+  color: var(--bp-muted);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bp-check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+.bp-check input { accent-color: var(--bp-accent); }
+
+.bp-primary {
+  margin-top: 0.4rem;
+  padding: 0.65rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bp-accent);
+  color: #1d1a14 !important;
+  font-weight: 700 !important;
+  transition: filter 120ms ease;
+}
+.bp-primary:hover:not(:disabled) { filter: brightness(1.06); }
+.bp button:disabled { opacity: 0.45; cursor: default; }
+
+.bp-status {
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+  background: var(--bp-line);
+  font-weight: 600;
+  color: var(--bp-ink);
+}
+.bp-status.thinking::after {
+  content: "";
+  display: inline-block;
+  width: 1.2em;
+  text-align: left;
+  animation: bp-dots 1.2s steps(4) infinite;
+}
+.bp-status.over { background: var(--bp-accent); color: #1d1a14; }
+@keyframes bp-dots {
+  0% { content: ""; }
+  25% { content: "."; }
+  50% { content: ".."; }
+  75% { content: "..."; }
+}
+
+.bp-moves {
+  max-height: 18rem;
+  min-height: 6rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  counter-reset: bp-move;
+  font-variant-numeric: tabular-nums;
+}
+.bp-moves li {
+  display: grid;
+  grid-template-columns: 2.2rem 1fr 1fr;
+  margin: 0;
+  padding: 0.2rem 0.3rem;
+  counter-increment: bp-move;
+}
+.bp-moves li:nth-child(odd) { background: rgb(127 127 127 / 0.07); }
+.bp-moves li::before { content: counter(bp-move) "."; color: var(--bp-muted); }
+
+.bp-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+.bp-actions button {
+  padding: 0.5rem 0.25rem;
+  white-space: nowrap;
+  border: 1px solid var(--bp-line);
+  border-radius: 6px;
+  background: transparent;
+  transition: background 120ms ease;
+}
+.bp-actions button:hover:not(:disabled) { background: var(--bp-line); }
+</style>
+</head>
+<body>
+<header class="bp-header"><h1>Bilota</h1><span>play the engine</span></header>
+<div class="bp" id="bp">
+  <div class="bp-main">
+    <div class="bp-player"><span class="bp-dot" id="bp-top-dot"></span><span>Bilota</span><span class="bp-meta" id="bp-top-meta"></span></div>
+    <div class="bp-board-frame">
+      <div class="bp-board" id="bp-board" aria-label="Chess board"></div>
+      <div class="bp-promo" id="bp-promo" hidden></div>
+    </div>
+    <div class="bp-player"><span class="bp-dot" id="bp-bottom-dot"></span><span>You</span></div>
+  </div>
+  <aside class="bp-panel">
+    <section id="bp-setup">
+      <div class="bp-label">Play as</div>
+      <div class="bp-segment" id="bp-color" role="radiogroup">
+        <button type="button" data-color="w" aria-pressed="true">White</button>
+        <button type="button" data-color="r" aria-pressed="false">Random</button>
+        <button type="button" data-color="b" aria-pressed="false">Black</button>
+      </div>
+      <div class="bp-label">Engine rating <span class="bp-elo" id="bp-elo-out">1800</span></div>
+      <input type="range" id="bp-elo" min="1320" max="2900" step="20" value="1800" aria-label="Engine rating">
+      <div class="bp-scale"><span>1320</span><span>2900</span></div>
+      <label class="bp-check"><input type="checkbox" id="bp-full"> Full strength, about 3085</label>
+      <div class="bp-label">Time per move</div>
+      <select id="bp-time" aria-label="Time per move">
+        <option value="500">0.5 s</option>
+        <option value="1000" selected>1 s</option>
+        <option value="2000">2 s</option>
+        <option value="5000">5 s</option>
+        <option value="10000">10 s</option>
+      </select>
+      <button type="button" class="bp-primary" id="bp-start">Start game</button>
+    </section>
+    <section id="bp-game" hidden>
+      <div class="bp-status" id="bp-status"></div>
+      <div class="bp-stats">
+        <div><b id="bp-stat-depth"></b><small>depth</small></div>
+        <div><b id="bp-stat-score"></b><small>eval</small></div>
+        <div><b id="bp-stat-nodes"></b><small>nodes</small></div>
+        <div><b id="bp-stat-time"></b><small>time</small></div>
+      </div>
+      <ol class="bp-moves" id="bp-moves"></ol>
+      <button type="button" class="bp-link" id="bp-copy">Copy PGN</button>
+      <div class="bp-actions">
+        <button type="button" id="bp-undo">Take back</button>
+        <button type="button" id="bp-resign">Resign</button>
+        <button type="button" id="bp-new">New game</button>
+      </div>
+    </section>
+  </aside>
+</div>
+<script>
+(() => {
+  const GLYPHS = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+  const FILES = 'abcdefgh';
+  const $ = id => document.getElementById(id);
+  const boardEl = $('bp-board');
+  let chain = Promise.resolve();
+  const engine = commands => chain = chain.then(async () => {
+    const response = await fetch('/uci', { method: 'POST', body: commands.join('\n') + '\n' });
+    return (await response.text()).split('\n').filter(Boolean);
+  });
+
+  const game = { moves: [], sans: [], human: 'w', board: '.'.repeat(64), turn: 'w', legal: [], status: 'playing', result: null, thinking: false, elo: 1800, full: false, movetime: 1000, stats: null };
+  let selected = null;
+  let color = 'w';
+
+  const squareIndex = name => FILES.indexOf(name[0]) + (name[1] - 1) * 8;
+  const squareName = index => FILES[index % 8] + (Math.floor(index / 8) + 1);
+  const sideAfter = plies => plies % 2 ? 'b' : 'w';
+  const isOver = () => game.result !== null;
+  const formatCount = count => count >= 1e6 ? (count / 1e6).toFixed(1) + 'M' : count >= 1e3 ? (count / 1e3).toFixed(0) + 'k' : String(count);
+  const humanToMove = () => !isOver() && !game.thinking && game.turn === game.human;
+
+  async function sync() {
+    const position = 'position startpos' + (game.moves.length ? ' moves ' + game.moves.join(' ') : '');
+    for (const line of await engine([position, 'state'])) {
+      const [key, ...rest] = line.split(' ');
+      if (key === 'board') [game.board, game.turn] = rest;
+      else if (key === 'legal') game.legal = rest;
+      else if (key === 'status') game.status = rest[0];
+    }
+  }
+
+  function san(move) {
+    const from = squareIndex(move), to = squareIndex(move.slice(2)), piece = game.board[from].toLowerCase();
+    if (piece === 'k' && Math.abs(from % 8 - to % 8) === 2) return to % 8 > from % 8 ? 'O-O' : 'O-O-O';
+    const capture = game.board[to] !== '.' || (piece === 'p' && from % 8 !== to % 8);
+    let prefix = '';
+    if (piece === 'p') prefix = capture ? move[0] : '';
+    else {
+      const rivals = game.legal.filter(other => other !== move && other.slice(2, 4) === move.slice(2, 4) && game.board[squareIndex(other)] === game.board[from]);
+      const fileClash = rivals.some(other => other[0] === move[0]), rankClash = rivals.some(other => other[1] === move[1]);
+      prefix = piece.toUpperCase() + (!rivals.length ? '' : !fileClash ? move[0] : !rankClash ? move[1] : move.slice(0, 2));
+    }
+    return prefix + (capture ? 'x' : '') + move.slice(2, 4) + (move[4] ? '=' + move[4].toUpperCase() : '');
+  }
+
+  function finish() {
+    const winner = game.turn === 'w' ? 'Black' : 'White';
+    if (game.status === 'checkmate') game.result = { score: winner === 'White' ? '1-0' : '0-1', text: (winner === (game.human === 'w' ? 'White' : 'Black') ? 'You win' : 'Bilota wins') + ' by checkmate' };
+    else if (game.status === 'stalemate') game.result = { score: '1/2-1/2', text: 'Draw by stalemate' };
+    else if (game.status === 'draw') game.result = { score: '1/2-1/2', text: 'Draw' };
+  }
+
+  async function play(move) {
+    const text = san(move);
+    game.moves.push(move);
+    selected = null;
+    await sync();
+    game.sans.push(text + (game.status === 'checkmate' ? '#' : game.status === 'check' ? '+' : ''));
+    finish();
+    render();
+    if (!isOver() && game.turn !== game.human) engineMove();
+  }
+
+  async function engineMove() {
+    game.thinking = true;
+    render();
+    const started = Date.now(), plies = game.moves.length;
+    const lines = await engine(['go movetime ' + game.movetime]);
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, 450 - (Date.now() - started))));
+    game.thinking = false;
+    const info = lines.filter(line => /^info depth .* score /.test(line) && !/ multipv [^1] /.test(line)).pop();
+    if (info) {
+      const field = name => info.match(new RegExp(' ' + name + ' (-?\\d+)'))?.[1];
+      const sign = game.turn === 'w' ? 1 : -1, mate = field('score mate'), cp = field('score cp');
+      game.stats = {
+        depth: field('depth'),
+        score: mate ? '#' + sign * mate : ((sign * cp) / 100).toFixed(2).replace(/^(?!-)/, '+'),
+        nodes: formatCount(+field('nodes')),
+        time: (field('time') / 1000).toFixed(1) + ' s',
+      };
+    }
+    if (plies !== game.moves.length || isOver()) return render();
+    await play(lines[lines.length - 1].split(' ')[1]);
+  }
+
+  function tryMove(from, to) {
+    const candidates = game.legal.filter(move => move.startsWith(from + to));
+    if (!candidates.length) return false;
+    if (candidates.length === 1) play(candidates[0]);
+    else choosePromotion(to).then(piece => piece ? play(from + to + piece) : render());
+    return true;
+  }
+
+  function choosePromotion(to) {
+    const promo = $('bp-promo');
+    promo.replaceChildren();
+    return new Promise(resolve => {
+      for (const piece of 'qrbn') {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'bp-piece ' + (game.human === 'w' ? 'white' : 'black');
+        button.textContent = GLYPHS[piece] + '︎';
+        button.setAttribute('aria-label', { q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[piece]);
+        button.onclick = event => { event.stopPropagation(); promo.hidden = true; resolve(piece); };
+        promo.append(button);
+      }
+      promo.onclick = () => { promo.hidden = true; resolve(null); };
+      promo.hidden = false;
+    });
+  }
+
+  function render() {
+    const flipped = game.human === 'b';
+    const last = game.moves[game.moves.length - 1];
+    const targets = selected ? game.legal.filter(move => move.startsWith(selected)).map(move => move.slice(2, 4)) : [];
+    const checked = game.status === 'check' || game.status === 'checkmate' ? game.board.indexOf(game.turn === 'w' ? 'K' : 'k') : -1;
+    boardEl.replaceChildren();
+    for (let i = 0; i < 64; i++) {
+      const rank = flipped ? Math.floor(i / 8) : 7 - Math.floor(i / 8), file = flipped ? 7 - i % 8 : i % 8;
+      const index = rank * 8 + file, name = squareName(index), piece = game.board[index];
+      const square = document.createElement('div');
+      square.className = 'bp-square ' + ((rank + file) % 2 ? 'light' : 'dark');
+      square.dataset.square = name;
+      if (last && (last.startsWith(name) || last.slice(2, 4) === name)) square.classList.add('last');
+      if (name === selected) square.classList.add('selected');
+      if (index === checked) square.classList.add('check');
+      if (targets.includes(name)) square.classList.add(piece === '.' ? 'target' : 'capture');
+      if (piece !== '.') {
+        const glyph = document.createElement('span');
+        glyph.className = 'bp-piece ' + (piece === piece.toUpperCase() ? 'white' : 'black');
+        glyph.textContent = GLYPHS[piece.toLowerCase()] + '︎';
+        square.append(glyph);
+      }
+      if (i % 8 === 0) square.insertAdjacentHTML('beforeend', `<span class="bp-coord rank">${rank + 1}</span>`);
+      if (i >= 56) square.insertAdjacentHTML('beforeend', `<span class="bp-coord file">${FILES[file]}</span>`);
+      boardEl.append(square);
+    }
+    renderPanel();
+  }
+
+  function renderPanel() {
+    $('bp-top-meta').textContent = game.full ? 'full strength' : game.elo;
+    document.title = isOver() ? 'Bilota' : game.thinking ? 'Bilota is thinking' : game.moves.length ? 'Your move' : 'Bilota';
+    $('bp-top-dot').className = 'bp-dot ' + (game.human === 'w' ? 'black' : 'white');
+    $('bp-bottom-dot').className = 'bp-dot ' + (game.human === 'w' ? 'white' : 'black');
+    const status = $('bp-status');
+    status.className = 'bp-status' + (game.thinking ? ' thinking' : '') + (isOver() ? ' over' : '');
+    status.textContent = isOver() ? `${game.result.text} (${game.result.score})` : game.thinking ? 'Bilota is thinking' : game.status === 'check' ? 'Your move, you are in check' : 'Your move';
+    const list = $('bp-moves');
+    list.replaceChildren();
+    for (let i = 0; i < game.sans.length; i += 2) {
+      const item = document.createElement('li');
+      item.innerHTML = `<span>${game.sans[i]}</span><span>${game.sans[i + 1] || ''}</span>`;
+      list.append(item);
+    }
+    list.scrollTop = list.scrollHeight;
+    const stats = game.stats || { depth: '-', score: '-', nodes: '-', time: '-' };
+    for (const key in stats) $('bp-stat-' + key).textContent = stats[key];
+    $('bp-undo').disabled = game.thinking || !game.moves.some((_, ply) => sideAfter(ply) === game.human);
+    $('bp-resign').disabled = isOver() || game.thinking;
+    $('bp-new').disabled = game.thinking;
+  }
+
+  let press = null;
+  boardEl.addEventListener('pointerdown', event => {
+    const square = event.target.closest('.bp-square');
+    if (!square || !humanToMove()) return;
+    const name = square.dataset.square, piece = game.board[squareIndex(name)];
+    const own = piece !== '.' && (piece === piece.toUpperCase()) === (game.human === 'w');
+    if (selected && selected !== name && tryMove(selected, name)) return;
+    if (!own) { selected = null; return render(); }
+    const reselect = selected === name;
+    selected = name;
+    render();
+    press = { name, reselect, x: event.clientX, y: event.clientY, ghost: null };
+    boardEl.setPointerCapture(event.pointerId);
+  });
+
+  boardEl.addEventListener('pointermove', event => {
+    if (!press) return;
+    if (!press.ghost && Math.hypot(event.clientX - press.x, event.clientY - press.y) < 5) return;
+    if (!press.ghost) {
+      const source = boardEl.querySelector(`[data-square="${press.name}"] .bp-piece`);
+      press.ghost = source.cloneNode(true);
+      press.ghost.classList.add('ghost');
+      press.ghost.style.fontSize = getComputedStyle(source).fontSize;
+      press.ghost.style.width = press.ghost.style.height = source.parentElement.offsetWidth + 'px';
+      document.body.append(press.ghost);
+      source.classList.add('lifted');
+    }
+    press.ghost.style.transform = `translate(${event.clientX - press.ghost.offsetWidth / 2}px, ${event.clientY - press.ghost.offsetHeight / 2}px)`;
+  });
+
+  const release = event => {
+    if (!press) return;
+    const { name, reselect, ghost } = press;
+    press = null;
+    if (ghost) {
+      ghost.remove();
+      const square = document.elementFromPoint(event.clientX, event.clientY)?.closest('.bp-square');
+      if (!square || !tryMove(name, square.dataset.square)) render();
+    } else if (reselect) { selected = null; render(); }
+  };
+  boardEl.addEventListener('pointerup', release);
+  boardEl.addEventListener('pointercancel', release);
+
+  $('bp-color').addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    color = button.dataset.color;
+    for (const other of $('bp-color').children) other.setAttribute('aria-pressed', other === button);
+  });
+
+  const eloInput = $('bp-elo'), fullInput = $('bp-full');
+  const showElo = () => { $('bp-elo-out').textContent = fullInput.checked ? 'about 3085' : eloInput.value; eloInput.disabled = fullInput.checked; };
+  eloInput.addEventListener('input', showElo);
+  fullInput.addEventListener('change', showElo);
+
+  $('bp-start').addEventListener('click', async () => {
+    Object.assign(game, { moves: [], sans: [], result: null, thinking: false, stats: null, elo: +eloInput.value, full: fullInput.checked, movetime: +$('bp-time').value });
+    game.human = color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
+    selected = null;
+    $('bp-setup').hidden = true;
+    $('bp-game').hidden = false;
+    await engine(['ucinewgame', 'setoption name UCI_LimitStrength value ' + !game.full, 'setoption name UCI_Elo value ' + game.elo]);
+    await sync();
+    render();
+    if (game.human === 'b') engineMove();
+  });
+
+  $('bp-undo').addEventListener('click', async () => {
+    do { game.moves.pop(); game.sans.pop(); } while (game.moves.length && sideAfter(game.moves.length) !== game.human);
+    game.result = null;
+    selected = null;
+    await sync();
+    render();
+    if (game.turn !== game.human) engineMove();
+  });
+
+  $('bp-resign').addEventListener('click', () => {
+    game.result = { score: game.human === 'w' ? '0-1' : '1-0', text: 'You resigned' };
+    render();
+  });
+
+  $('bp-new').addEventListener('click', () => {
+    $('bp-game').hidden = true;
+    $('bp-setup').hidden = false;
+  });
+
+  $('bp-copy').addEventListener('click', () => {
+    const result = game.result ? game.result.score : '*';
+    const moves = game.sans.map((move, ply) => (ply % 2 ? '' : ply / 2 + 1 + '. ') + move).join(' ');
+    const white = game.human === 'w' ? 'You' : 'Bilota', black = game.human === 'w' ? 'Bilota' : 'You';
+    navigator.clipboard.writeText(`[White "${white}"]\n[Black "${black}"]\n[Result "${result}"]\n\n${moves} ${result}\n`);
+    $('bp-copy').textContent = 'Copied';
+    setTimeout(() => $('bp-copy').textContent = 'Copy PGN', 1200);
+  });
+
+  sync().then(render);
+})();
+</script>
+</body>
+</html>

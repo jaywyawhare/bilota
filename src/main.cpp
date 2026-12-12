@@ -252,49 +252,118 @@ static void datagen(int games, unsigned seed, const char *path, U64 nodes) {
     }
 }
 
+static SearchThread searchThread;
+
+/**
+ * Stops and joins the running search, if any.
+ */
+static void joinSearch() {
+    if (searchThread.joinable()) { stopFlag = true; infiniteSearch = false; searchThread.join(); }
+}
+
+/**
+ * Prints the board, the legal moves and whether the game is over, for front ends without move rules.
+ */
+static void printState() {
+    const Position &pos = game.pos;
+    std::string board(64, '.');
+    for (int sq = 0; sq < 64; sq++)
+        if (pos.board[sq] != EMPTY) board[sq] = "PNBRQKpnbrqk"[pos.board[sq]];
+    MoveList moves = legalMoves(pos);
+    std::cout << "board " << board << ' ' << (pos.side == WHITE ? 'w' : 'b') << "\nlegal";
+    for (int i = 0; i < moves.size; i++) std::cout << ' ' << moveToUci(moves.list[i]);
+    U64 heavy = 0, minors = 0;
+    for (int color = 0; color < 2; color++) {
+        heavy |= pos.pieceBB[color][PAWN] | pos.pieceBB[color][ROOK] | pos.pieceBB[color][QUEEN];
+        minors |= pos.pieceBB[color][KNIGHT] | pos.pieceBB[color][BISHOP];
+    }
+    bool drawn = pos.halfmoves >= 100 || std::count(game.history.begin(), game.history.end(), pos.key) >= 3 || (!heavy && popCount(minors) <= 1);
+    const char *status = !moves.size ? (pos.inCheck() ? "checkmate" : "stalemate") : drawn ? "draw" : pos.inCheck() ? "check" : "playing";
+    std::cout << "\nstatus " << status << std::endl;
+}
+
+/**
+ * Runs one UCI command line.
+ * @param line (std::string) the command
+ * @return (bool) false after quit
+ */
+static bool handleCommand(std::string line) {
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+    std::istringstream args(line);
+    std::string command; args >> command;
+    if (command == "uci") {
+        std::cout << "id name Bilota\nid author the Bilota authors\n"
+                  << "option name Hash type spin default 64 min 1 max 65536\n"
+                  << "option name Threads type spin default 1 min 1 max 256\n"
+                  << "option name Ponder type check default false\n"
+                  << "option name MultiPV type spin default 1 min 1 max 256\n"
+                  << "option name UCI_LimitStrength type check default false\n"
+                  << "option name UCI_Elo type spin default 1500 min 1320 max 2900\n"
+                  << "option name Move Overhead type spin default 50 min 0 max 5000\n"
+                  << "option name Clear Hash type button\n"
+                  << "option name SyzygyPath type string default <empty>\n"
+                  << "option name SyzygyProbeDepth type spin default 1 min 1 max 100\n"
+                  << "option name Syzygy50MoveRule type check default true\n"
+                  << "option name SyzygyProbeLimit type spin default 7 min 0 max 7\n";
+        for (auto &tunable : TUNE) std::cout << "option name " << tunable.name << " type spin default " << tunable.value << " min " << tunable.min << " max " << tunable.max << '\n';
+        std::cout << "uciok" << std::endl;
+    } else if (command == "isready") std::cout << "readyok" << std::endl;
+    else if (command == "ucinewgame") { joinSearch(); transpositionTable.clear(); clearSearch(); }
+    else if (command == "setoption") { joinSearch(); setOption(args); }
+    else if (command == "position") { joinSearch(); setPosition(args); }
+    else if (command == "go") { joinSearch(); go(args, searchThread); }
+    else if (command == "stop") joinSearch();
+    else if (command == "ponderhit") ponderHit();
+    else if (command == "quit") { joinSearch(); return false; }
+    else if (command == "eval") std::cout << "eval (stm): " << evaluate(game.pos) << std::endl;
+    else if (command == "state") { joinSearch(); printState(); }
+    else if (command == "bench") { joinSearch(); int depth; bench(args >> depth ? std::max(1, depth) : 13); }
+    return true;
+}
+
 /**
  * Reads UCI commands from std::cin until quit or end of input, answering on std::cout.
  */
 static void uciLoop() {
-    SearchThread searchThread;
-    auto joinSearch = [&] { if (searchThread.joinable()) { stopFlag = true; infiniteSearch = false; searchThread.join(); } };
     std::string line;
-    while (std::getline(std::cin, line)) {
-        if (!line.empty() && line.back() == '\r') line.pop_back();
-        std::istringstream args(line);
-        std::string command; args >> command;
-        if (command == "uci") {
-            std::cout << "id name Bilota\nid author the Bilota authors\n"
-                      << "option name Hash type spin default 64 min 1 max 65536\n"
-                      << "option name Threads type spin default 1 min 1 max 256\n"
-                      << "option name Ponder type check default false\n"
-                      << "option name MultiPV type spin default 1 min 1 max 256\n"
-                      << "option name UCI_LimitStrength type check default false\n"
-                      << "option name UCI_Elo type spin default 1500 min 1320 max 2900\n"
-                      << "option name Move Overhead type spin default 50 min 0 max 5000\n"
-                      << "option name Clear Hash type button\n"
-                      << "option name SyzygyPath type string default <empty>\n"
-                      << "option name SyzygyProbeDepth type spin default 1 min 1 max 100\n"
-                      << "option name Syzygy50MoveRule type check default true\n"
-                      << "option name SyzygyProbeLimit type spin default 7 min 0 max 7\n";
-            for (auto &tunable : TUNE) std::cout << "option name " << tunable.name << " type spin default " << tunable.value << " min " << tunable.min << " max " << tunable.max << '\n';
-            std::cout << "uciok" << std::endl;
-        } else if (command == "isready") std::cout << "readyok" << std::endl;
-        else if (command == "ucinewgame") { joinSearch(); transpositionTable.clear(); clearSearch(); }
-        else if (command == "setoption") { joinSearch(); setOption(args); }
-        else if (command == "position") { joinSearch(); setPosition(args); }
-        else if (command == "go") { joinSearch(); go(args, searchThread); }
-        else if (command == "stop") joinSearch();
-        else if (command == "ponderhit") ponderHit();
-        else if (command == "quit") { joinSearch(); break; }
-        else if (command == "eval") std::cout << "eval (stm): " << evaluate(game.pos) << std::endl;
-        else if (command == "bench") { joinSearch(); int depth; bench(args >> depth ? std::max(1, depth) : 13); }
-    }
+    while (std::getline(std::cin, line) && handleCommand(line)) {}
     joinSearch();
 }
 
+static const char PLAY_PAGE[] = {
+#embed "../ui/play.html"
+};
+
 /**
- * Reads UCI commands from stdin; a first argument of "bench", "trace", "params" or "selftest" runs that tool and exits, and "listen <port>" serves UCI over TCP.
+ * Answers one HTTP request: GET serves the play page, POST /uci runs the body's UCI commands and returns their output once any search ends.
+ */
+static void httpSession() {
+    std::string request, header;
+    std::getline(std::cin, request);
+    size_t length = 0;
+    while (std::getline(std::cin, header) && header != "\r" && !header.empty())
+        if (header.rfind("Content-Length:", 0) == 0) length = std::stoul(header.substr(15));
+    std::string body(length, '\0'), type = "text/plain", content;
+    std::cin.read(body.data(), (std::streamsize)length);
+    if (request.rfind("POST /uci ", 0) == 0) {
+        std::ostringstream output;
+        std::streambuf *socket = std::cout.rdbuf(output.rdbuf());
+        std::istringstream commands(body);
+        std::string line;
+        while (std::getline(commands, line)) handleCommand(line);
+        if (searchThread.joinable()) searchThread.join();
+        std::cout.rdbuf(socket);
+        content = output.str();
+    } else {
+        type = "text/html; charset=utf-8";
+        content.assign(PLAY_PAGE, sizeof(PLAY_PAGE));
+    }
+    std::cout << "HTTP/1.1 200 OK\r\nContent-Type: " << type << "\r\nContent-Length: " << content.size()
+              << "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n" << content << std::flush;
+}
+
+/**
+ * Reads UCI commands from stdin; a first argument of "bench", "trace", "params" or "selftest" runs that tool and exits, "listen <port>" serves UCI over TCP, and "play [port]" serves a local page to play against the engine.
  * @param argc (int) argument count
  * @param argv (char**) arguments
  * @return (int) exit code
@@ -313,7 +382,13 @@ int main(int argc, char **argv) {
     if (mode == "listen") {
         int port = argc > 2 ? std::atoi(argv[2]) : 0;
         if (port < 1 || port > 65535) { std::cerr << "usage: bilota listen <port>" << std::endl; return 1; }
-        return serveUci(port, uciLoop);
+        std::cerr << "listening for UCI on port " << port << std::endl;
+        return serve(port, false, uciLoop);
+    }
+    if (mode == "play") {
+        int port = argc > 2 ? std::atoi(argv[2]) : 8080;
+        std::cerr << "open localhost:" << port << " in a browser to play" << std::endl;
+        return serve(port, true, httpSession);
     }
     uciLoop();
     return 0;

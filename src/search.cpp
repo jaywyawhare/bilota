@@ -827,7 +827,7 @@ static void filterTablebaseRoot(const Position &pos) {
  * @return (U64) nodes to search
  */
 U64 nodesForElo(int elo) {
-    static const double POINTS[][2] = {{1320, 9.0}, {1500, 12.2}, {2000, 14.3}, {2500, 16.5}, {2900, 18.6}};
+    static const double POINTS[][2] = {{1320, 9.0}, {1500, 12.2}, {2000, 13.9}, {2500, 15.3}, {2900, 17.8}};
     elo = std::clamp(elo, 1320, 2900);
     int i = 0;
     while (i < 3 && elo > POINTS[i + 1][0]) i++;

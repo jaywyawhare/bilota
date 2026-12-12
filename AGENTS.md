@@ -32,7 +32,7 @@ surrounding code, and prove every strength change with a match.
 - Transposition table entries are written without locks; `probe` rejects torn entries by checking `keyXorData ^ data`. Keep that check when changing the entry layout.
 - The tuners see the engine only through `./bilota params`, `./bilota trace` and the UCI spin options. Keep those outputs stable or update the tuners in the same commit.
 
-Where things live: `board_tables` holds types, move encoding, attack tables, magics and Zobrist keys; `position` the board, move generation, SEE and perft; `evaluation` the `PARAMS` array and `evaluate`; `nnue` the embedded network, its accumulator updates and output; `transposition_table` the shared table; `search` time limits, the `TUNE` table, `Searcher` and Lazy SMP; `syzygy` the tablebase prober; `main.cpp` the UCI loop and the `bench`, `params`, `trace`, `selftest` and `listen` modes; `uci_server` the TCP server behind `listen`; `self_test` the engine self-checks.
+Where things live: `board_tables` holds types, move encoding, attack tables, magics and Zobrist keys; `position` the board, move generation, SEE and perft; `evaluation` the `PARAMS` array and `evaluate`; `nnue` the embedded network, its accumulator updates and output; `transposition_table` the shared table; `search` time limits, the `TUNE` table, `Searcher` and Lazy SMP; `syzygy` the tablebase prober; `main.cpp` the UCI loop and the `bench`, `params`, `trace`, `selftest`, `listen` and `play` modes; `uci_server` the TCP server behind `listen` and `play`; `ui/play.html` the board page `play` serves, embedded at build time and driven through the `state` command; `self_test` the engine self-checks.
 
 ## Conventions
 

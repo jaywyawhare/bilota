@@ -17,7 +17,7 @@ HDRS = $(wildcard src/*.h)
 OUT ?= bilota
 EMDASH := $(shell printf '\342\200\224')
 
-$(OUT): $(SRCS) $(HDRS) nets/bilota.nnue
+$(OUT): $(SRCS) $(HDRS) nets/bilota.nnue ui/play.html
 	$(CXX) $(CXXFLAGS) -o $@ $(SRCS) $(LDFLAGS) $(LIBS)
 
 pgo: $(SRCS) $(HDRS)
@@ -28,7 +28,7 @@ pgo: $(SRCS) $(HDRS)
 	rm -f $(OUT)-profile $(OUT).profraw $(OUT).profdata
 
 check:
-	@! grep -n '$(EMDASH)' src/* Makefile *.md docs/*.md scripts/*.sh scripts/*.py
+	@! grep -n '$(EMDASH)' src/* Makefile *.md docs/*.md scripts/*.sh scripts/*.py ui/*
 	@! grep -nE '//|/\*([^*]|$$)' src/*
 	@! grep -nE '^\s*#($$|[^!])' scripts/*.sh scripts/*.py
 

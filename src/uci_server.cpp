@@ -80,12 +80,13 @@ private:
 };
 
 /**
- * Listens on a TCP port and runs a UCI session for each client in turn, with std::cin and std::cout bound to its socket.
- * @param port (int) port to listen on, on every interface
- * @param session (const std::function<void()>&) UCI loop that returns when the client quits or disconnects
+ * Listens on a TCP port and runs a session for each client in turn, with std::cin and std::cout bound to its socket.
+ * @param port (int) port to listen on
+ * @param loopbackOnly (bool) accept only local clients
+ * @param session (const std::function<void()>&) handler that returns when the client is done
  * @return (int) 1 when the port cannot be opened; otherwise it serves forever
  */
-int serveUci(int port, const std::function<void()> &session) {
+int serve(int port, bool loopbackOnly, const std::function<void()> &session) {
 #ifdef _WIN32
     WSADATA data;
     if (WSAStartup(MAKEWORD(2, 2), &data)) { std::cerr << "cannot start sockets" << std::endl; return 1; }
@@ -97,13 +98,12 @@ int serveUci(int port, const std::function<void()> &session) {
     setsockopt(server, SOL_SOCKET, SO_REUSEADDR, (const char *)&reuse, sizeof(reuse));
     sockaddr_in address{};
     address.sin_family = AF_INET;
-    address.sin_addr.s_addr = htonl(INADDR_ANY);
+    address.sin_addr.s_addr = htonl(loopbackOnly ? INADDR_LOOPBACK : INADDR_ANY);
     address.sin_port = htons((unsigned short)port);
-    if (server == INVALID_SOCKET || bind(server, (sockaddr *)&address, sizeof(address)) || listen(server, 1)) {
+    if (server == INVALID_SOCKET || bind(server, (sockaddr *)&address, sizeof(address)) || listen(server, 8)) {
         std::cerr << "cannot listen on port " << port << std::endl;
         return 1;
     }
-    std::cerr << "listening for UCI on port " << port << std::endl;
     for (;;) {
         Socket client = accept(server, nullptr, nullptr);
         if (client == INVALID_SOCKET) continue;

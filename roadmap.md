@@ -138,7 +138,7 @@ In test order. Each is one SPRT; the first three shared one run to save machine 
 
 - [x] MultiPV
 - [ ] Chess960 (castling as king takes rook, `UCI_Chess960`)
-- [x] `UCI_LimitStrength` and `UCI_Elo` for weaker play (within about 50 Elo of Stockfish at the same setting from 1320 to 2500)
+- [x] `UCI_LimitStrength` and `UCI_Elo` for weaker play, recalibrated for the NNUE (within the error bars of Stockfish at the same setting at 1600, 2400 and 2800, 120 games each)
 - [x] `go nodes`, `go mate`, `searchmoves`
 - [x] Clear Hash button, `bench` with depth argument
 
@@ -157,6 +157,7 @@ In test order. Each is one SPRT; the first three shared one run to save machine 
 - [ ] Non-regression SPRT bounds [-3, 1] for simplifications
 - [ ] Regular rating against a fixed engine pool, not only Stockfish limited
 - [ ] Track bench and nps per commit in `results.md`
+- [x] Built-in board: `./bilota play` serves a local page to play the engine at a chosen rating
 - [x] Data generation pipeline: self-play with search-score labels (`./bilota datagen`)
 - [x] Sanitizer and debug builds (`make debug`)
 - [x] Continuous integration on release: `make check`, sanitizers, `-Werror` build and `make test` on six platforms

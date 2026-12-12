@@ -2,4 +2,4 @@
 
 #include <functional>
 
-int serveUci(int port, const std::function<void()> &session);
+int serve(int port, bool loopbackOnly, const std::function<void()> &session);
