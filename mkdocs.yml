@@ -7,29 +7,59 @@ edit_uri: edit/main/docs/
 
 theme:
   name: material
+  logo: brand/bilota-mark.png
+  favicon: brand/favicon.ico
+  font:
+    text: Inter
+    code: JetBrains Mono
+  icon:
+    repo: fontawesome/brands/github
   palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      toggle:
-        icon: material/brightness-7
-        name: Dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
+      primary: custom
+      accent: custom
       toggle:
-        icon: material/brightness-4
+        icon: material/weather-night
         name: Light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Dark mode
   features:
+    - navigation.instant
     - navigation.sections
+    - navigation.tracking
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.suggest
+    - search.highlight
     - content.code.copy
+
+extra_css:
+  - stylesheets/extra.css
 
 nav:
   - Home: index.md
-  - Architecture: architecture.md
-  - NNUE: nnue.md
-  - Testing: testing.md
-  - Tuning: tuning.md
+  - Guide:
+      - Architecture: architecture.md
+      - NNUE: nnue.md
+  - Proving changes:
+      - Testing: testing.md
+      - Tuning: tuning.md
 
 markdown_extensions:
   - tables
   - admonition
+  - attr_list
+  - md_in_html
+  - toc:
+      permalink: true
   - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
